@@ -26,3 +26,7 @@ pinokio/.installed
 
 # Fork-only package boundary additions (npm run check:boundaries -- --local).
 scripts/package-boundaries.local.json
+
+# Operator-supplied layers — see docs/USER-LAYERS.md. Local layers stay out
+# of diffs and pull requests.
+src/userLayers/*.layer.js

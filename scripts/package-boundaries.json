@@ -6151,7 +6151,10 @@
       "src/data/satelliteViews.json",
       "src/layers/satellites/viewSprites.js",
       "src/data/vesselViews.js",
-      "src/data/vesselViews.json"
+      "src/data/vesselViews.json",
+      "src/layers/aurora/rendering.js",
+      "src/layers/aurora/source.js",
+      "src/layers/aurora/index.js"
     ],
     "external": [
       "hls.js",
@@ -7062,7 +7065,9 @@
       "src/data/cctvCalibrationWords.js",
       "src/data/missionsByTime.js",
       "src/layers/streetLevel/photos.js",
-      "src/ui/contextEvents.js"
+      "src/ui/contextEvents.js",
+      "src/layers/aurora/rendering.js",
+      "src/layers/aurora/index.js"
     ],
     "external": [
       "hls.js",

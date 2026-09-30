@@ -5819,7 +5819,10 @@
       "src/ui/contextCard.js",
       "src/data/satelliteViews.js",
       "src/data/satelliteViews.json",
-      "src/layers/satellites/viewSprites.js"
+      "src/layers/satellites/viewSprites.js",
+      "src/layers/aurora/rendering.js",
+      "src/layers/aurora/source.js",
+      "src/layers/aurora/index.js"
     ],
     "external": [
       "hls.js",
@@ -6700,7 +6703,9 @@
       "src/data/viewSheet.js",
       "src/data/satelliteViews.js",
       "src/data/satelliteViews.json",
-      "src/layers/satellites/viewSprites.js"
+      "src/layers/satellites/viewSprites.js",
+      "src/layers/aurora/rendering.js",
+      "src/layers/aurora/index.js"
     ],
     "external": [
       "hls.js",

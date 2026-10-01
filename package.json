@@ -212,6 +212,7 @@
     "./layers/satellites": "./src/layers/satellites/index.js",
     "./layers/launches": "./src/layers/launches/index.js",
     "./layers/installations": "./src/layers/installations/index.js",
+    "./layers/temperature": "./src/layers/temperature/index.js",
     "./layers/awareness": "./src/layers/awareness/index.js",
     "./layers/traffic": "./src/layers/traffic/index.js",
     "./layers/bikeshare": "./src/layers/bikeshare/index.js",
@@ -623,6 +624,7 @@
     "./sources/capability": "./src/sources/capability.js",
     "./sources/request-deadline": "./src/sources/requestDeadline.js",
     "./smart-layers/policy": "./src/smartLayers/policy.js",
-    "./smart-layers/coverage": "./src/smartLayers/coverage.js"
+    "./smart-layers/coverage": "./src/smartLayers/coverage.js",
+    "./layers/temperature/source": "./src/layers/temperature/source.js"
   }
 }

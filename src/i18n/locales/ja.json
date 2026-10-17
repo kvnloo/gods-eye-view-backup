@@ -5292,5 +5292,10 @@
   "Show news from everywhere": "すべての地域のニュースを表示",
   "Hotspot": "ホットスポット",
   "All hotspots": "すべてのホットスポット",
-  "Draw or select a shape first.": "先に図形を描くか選択してください。"
+  "Draw or select a shape first.": "先に図形を描くか選択してください。",
+  "NOAA SWPC solar wind": "NOAA SWPC 太陽風",
+  "extrapolated": "外挿",
+  "Solar wind feed unavailable": "太陽風フィードを利用できません",
+  "Field lines not re-traced · previous lines kept": "磁力線は再追跡されていません · 前の磁力線を保持",
+  "Magnetosphere": "磁気圏"
 }

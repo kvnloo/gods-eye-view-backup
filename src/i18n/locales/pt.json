@@ -5652,5 +5652,10 @@
   "Show news from everywhere": "Mostrar notícias de todo o lado",
   "Hotspot": "Foco",
   "All hotspots": "Todos os focos",
-  "Draw or select a shape first.": "Primeiro desenhe ou selecione uma forma."
+  "Draw or select a shape first.": "Primeiro desenhe ou selecione uma forma.",
+  "NOAA SWPC solar wind": "Vento solar NOAA SWPC",
+  "extrapolated": "extrapolado",
+  "Solar wind feed unavailable": "Fluxo de vento solar indisponível",
+  "Field lines not re-traced · previous lines kept": "Linhas de campo não retraçadas · linhas anteriores mantidas",
+  "Magnetosphere": "Magnetosfera"
 }

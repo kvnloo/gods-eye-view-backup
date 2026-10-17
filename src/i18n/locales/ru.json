@@ -5832,5 +5832,10 @@
   "Show news from everywhere": "Показать новости отовсюду",
   "Hotspot": "Горячая точка",
   "All hotspots": "Все горячие точки",
-  "Draw or select a shape first.": "Сначала нарисуйте или выберите фигуру."
+  "Draw or select a shape first.": "Сначала нарисуйте или выберите фигуру.",
+  "NOAA SWPC solar wind": "солнечный ветер NOAA SWPC",
+  "extrapolated": "экстраполяция",
+  "Solar wind feed unavailable": "Данные о солнечном ветре недоступны",
+  "Field lines not re-traced · previous lines kept": "Силовые линии не пересчитаны · оставлены прежние",
+  "Magnetosphere": "Магнитосфера"
 }

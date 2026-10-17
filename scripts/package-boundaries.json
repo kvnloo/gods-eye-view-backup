@@ -3388,6 +3388,7 @@
   "recent-imagery": {
     "exports": ["./layers/recent-imagery"],
     "modules": [
+      "src/maps/gibs.js",
       "src/data/archiveSatellites.js",
       "src/data/areaGeometry.js",
       "src/data/lru.js",
@@ -5253,6 +5254,8 @@
       "./voice/actions"
     ],
     "modules": [
+      "src/layers/temperature/labels.js",
+      "src/maps/gibs.js",
       "src/app/layers/temperature.js",
       "src/layers/temperature/controls.js",
       "src/layers/temperature/dates.js",
@@ -7018,6 +7021,8 @@
   "application-layer-construction": {
     "exports": ["./application/layers"],
     "modules": [
+      "src/layers/temperature/labels.js",
+      "src/maps/gibs.js",
       "src/app/layers/temperature.js",
       "src/layers/temperature/controls.js",
       "src/layers/temperature/dates.js",
@@ -8662,6 +8667,7 @@
   "recent-imagery-source": {
     "exports": ["./layers/recent-imagery/source"],
     "modules": [
+      "src/maps/gibs.js",
       "src/data/archiveSatellites.js",
       "src/data/areaGeometry.js",
       "src/data/lru.js",
@@ -10203,6 +10209,7 @@
   "tools-services": {
     "exports": ["./tools/services"],
     "modules": [
+      "src/maps/gibs.js",
       "src/data/aircraftEmergency.js",
       "src/data/ambientLabelOverlay.js",
       "src/data/approxDistance.js",
@@ -11301,6 +11308,13 @@
   "temperature-layer": {
     "exports": ["./layers/temperature"],
     "modules": [
+      "src/i18n/index.js",
+      "src/i18n/locales/ru.json",
+      "src/i18n/locales/es.json",
+      "src/i18n/locale.js",
+      "src/i18n/marker.js",
+      "src/layers/temperature/labels.js",
+      "src/maps/gibs.js",
       "src/layers/temperature/controls.js",
       "src/layers/temperature/dates.js",
       "src/layers/temperature/index.js",
@@ -11324,6 +11338,8 @@
   "temperature-source": {
     "exports": ["./layers/temperature/source"],
     "modules": [
+      "src/i18n/marker.js",
+      "src/maps/gibs.js",
       "src/layers/temperature/dates.js",
       "src/layers/temperature/policy.js",
       "src/layers/temperature/source.js"

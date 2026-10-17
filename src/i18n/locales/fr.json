@@ -5415,5 +5415,10 @@
   "Last {n} hours · {days}": "{n} dernières heures · {days}",
   "Every {n} min · {from} → {to}": "Toutes les {n} min · {from} → {to}",
   "Time of the picture": "Heure de l’image",
-  "{name} hour": "Heure {name}"
+  "{name} hour": "Heure {name}",
+  "NOAA SWPC solar wind": "Vent solaire NOAA SWPC",
+  "extrapolated": "extrapolé",
+  "Solar wind feed unavailable": "Flux de vent solaire indisponible",
+  "Field lines not re-traced · previous lines kept": "Lignes de champ non retracées · lignes précédentes conservées",
+  "Magnetosphere": "Magnétosphère"
 }

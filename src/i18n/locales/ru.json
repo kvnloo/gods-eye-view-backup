@@ -5548,5 +5548,10 @@
   "Last {n} hours · {days}": "Последние {n} ч · {days}",
   "Every {n} min · {from} → {to}": "Каждые {n} мин · {from} → {to}",
   "Time of the picture": "Время снимка",
-  "{name} hour": "Час {name}"
+  "{name} hour": "Час {name}",
+  "NOAA SWPC solar wind": "солнечный ветер NOAA SWPC",
+  "extrapolated": "экстраполяция",
+  "Solar wind feed unavailable": "Данные о солнечном ветре недоступны",
+  "Field lines not re-traced · previous lines kept": "Силовые линии не пересчитаны · оставлены прежние",
+  "Magnetosphere": "Магнитосфера"
 }

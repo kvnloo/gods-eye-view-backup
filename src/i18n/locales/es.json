@@ -5262,5 +5262,10 @@
     "many": "Mostrar {count} más · {shown} de {total}",
     "other": "Mostrar {count} más · {shown} de {total}"
   },
-  "Recent Imagery has its picture of that day": "Imágenes recientes tiene su imagen de ese día"
+  "Recent Imagery has its picture of that day": "Imágenes recientes tiene su imagen de ese día",
+  "NOAA SWPC solar wind": "viento solar NOAA SWPC",
+  "extrapolated": "extrapolado",
+  "Solar wind feed unavailable": "Datos de viento solar no disponibles",
+  "Field lines not re-traced · previous lines kept": "Líneas de campo sin recalcular · se mantienen las anteriores",
+  "Magnetosphere": "Magnetosfera"
 }

@@ -5136,5 +5136,10 @@
     "one": "{count} weiteren zeigen · {shown} von {total}",
     "other": "{count} weitere zeigen · {shown} von {total}"
   },
-  "Recent Imagery has its picture of that day": "Aktuelle Bilddaten hat sein Bild von diesem Tag"
+  "Recent Imagery has its picture of that day": "Aktuelle Bilddaten hat sein Bild von diesem Tag",
+  "NOAA SWPC solar wind": "NOAA-SWPC-Sonnenwind",
+  "extrapolated": "extrapoliert",
+  "Solar wind feed unavailable": "Sonnenwind-Datenfeed nicht verfügbar",
+  "Field lines not re-traced · previous lines kept": "Feldlinien nicht neu verfolgt · vorherige Linien beibehalten",
+  "Magnetosphere": "Magnetosphäre"
 }

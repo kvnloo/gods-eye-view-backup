@@ -5388,5 +5388,10 @@
     "many": "Показати ще {count} · {shown} з {total}",
     "other": "Показати ще {count} · {shown} з {total}"
   },
-  "Recent Imagery has its picture of that day": "У «Свіжих знімках» є його знімок за цей день"
+  "Recent Imagery has its picture of that day": "У «Свіжих знімках» є його знімок за цей день",
+  "NOAA SWPC solar wind": "Сонячний вітер NOAA SWPC",
+  "extrapolated": "екстрапольовано",
+  "Solar wind feed unavailable": "Потік даних сонячного вітру недоступний",
+  "Field lines not re-traced · previous lines kept": "Силові лінії не перераховано · попередні лінії збережено",
+  "Magnetosphere": "Магнітосфера"
 }

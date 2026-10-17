@@ -5010,5 +5010,10 @@
   "Show {count} more · {shown} of {total}": {
     "other": "再顯示 {count} 顆 · {shown}/{total}"
   },
-  "Recent Imagery has its picture of that day": "近期影像中有它當天的圖像"
+  "Recent Imagery has its picture of that day": "近期影像中有它當天的圖像",
+  "NOAA SWPC solar wind": "NOAA SWPC 太陽風",
+  "extrapolated": "外推",
+  "Solar wind feed unavailable": "太陽風資料來源無法使用",
+  "Field lines not re-traced · previous lines kept": "磁力線未重新追蹤 · 保留先前的磁力線",
+  "Magnetosphere": "磁層"
 }

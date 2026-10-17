@@ -5786,5 +5786,10 @@
   "Imagery kind": "نوع الصور",
   "{name} day": "يوم {name}",
   "What am I seeing": "ماذا أرى",
-  "true colour": "ألوان حقيقية"
+  "true colour": "ألوان حقيقية",
+  "NOAA SWPC solar wind": "الرياح الشمسية من NOAA SWPC",
+  "extrapolated": "مستقرأ",
+  "Solar wind feed unavailable": "تغذية الرياح الشمسية غير متاحة",
+  "Field lines not re-traced · previous lines kept": "لم تُعَد خطوط المجال · أُبقيت الخطوط السابقة",
+  "Magnetosphere": "الغلاف المغناطيسي"
 }

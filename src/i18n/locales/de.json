@@ -5258,5 +5258,10 @@
   "Imagery kind": "Bildart",
   "{name} day": "{name}-Tag",
   "What am I seeing": "Was sehe ich",
-  "true colour": "Echtfarben"
+  "true colour": "Echtfarben",
+  "NOAA SWPC solar wind": "NOAA-SWPC-Sonnenwind",
+  "extrapolated": "extrapoliert",
+  "Solar wind feed unavailable": "Sonnenwind-Datenfeed nicht verfügbar",
+  "Field lines not re-traced · previous lines kept": "Feldlinien nicht neu verfolgt · vorherige Linien beibehalten",
+  "Magnetosphere": "Magnetosphäre"
 }

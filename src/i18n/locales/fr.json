@@ -5390,5 +5390,10 @@
   "Imagery kind": "Type d’imagerie",
   "{name} day": "Jour {name}",
   "What am I seeing": "Que vois-je",
-  "true colour": "couleurs réelles"
+  "true colour": "couleurs réelles",
+  "NOAA SWPC solar wind": "Vent solaire NOAA SWPC",
+  "extrapolated": "extrapolé",
+  "Solar wind feed unavailable": "Flux de vent solaire indisponible",
+  "Field lines not re-traced · previous lines kept": "Lignes de champ non retracées · lignes précédentes conservées",
+  "Magnetosphere": "Magnétosphère"
 }

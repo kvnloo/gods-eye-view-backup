@@ -918,7 +918,7 @@
   "Heard by your receiver": "由你的接收机接收",
   "1090 MHz": "1090 MHz",
   "978 MHz UAT": "978 MHz UAT",
-  "Browser SDR \u00b7 WebUSB": "浏览器 SDR · WebUSB",
+  "Browser SDR · WebUSB": "浏览器 SDR · WebUSB",
   "browser SDR": "浏览器 SDR",
   "decoder feed": "解码器数据源",
   "Your SDR receiver and decoder feed": "你的 SDR 接收机和解码器数据源",
@@ -4620,5 +4620,10 @@
   "{n} more in range, farther out": "范围内另有 {n} 个，更远",
   "Show {layer} rows": "显示 {layer} 的行",
   "Hide {layer} rows": "隐藏 {layer} 的行",
-  "Near {item}": "{item} 附近"
+  "Near {item}": "{item} 附近",
+  "NOAA SWPC solar wind": "NOAA SWPC 太阳风",
+  "extrapolated": "外推",
+  "Solar wind feed unavailable": "太阳风数据源不可用",
+  "Field lines not re-traced · previous lines kept": "磁力线未重新追踪 · 保留先前的磁力线",
+  "Magnetosphere": "磁层"
 }

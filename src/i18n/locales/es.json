@@ -2439,7 +2439,7 @@
   "OpenFreeMap tiles timed out": "Las teselas de OpenFreeMap agotaron el tiempo de espera",
   "OpenFreeMap tiles unavailable": "Teselas de OpenFreeMap no disponibles",
   "Heard by your receiver": "Captado por tu receptor",
-  "Browser SDR \u00b7 WebUSB": "SDR del navegador · WebUSB",
+  "Browser SDR · WebUSB": "SDR del navegador · WebUSB",
   "browser SDR": "SDR del navegador",
   "decoder feed": "fuente del decodificador",
   "Your SDR receiver and decoder feed": "Tu receptor SDR y la fuente del decodificador",
@@ -4838,5 +4838,10 @@
   "{n} more in range, farther out": "{n} más dentro del rango, más lejos",
   "Show {layer} rows": "Mostrar filas de {layer}",
   "Hide {layer} rows": "Ocultar filas de {layer}",
-  "Near {item}": "Cerca de {item}"
+  "Near {item}": "Cerca de {item}",
+  "NOAA SWPC solar wind": "viento solar NOAA SWPC",
+  "extrapolated": "extrapolado",
+  "Solar wind feed unavailable": "Datos de viento solar no disponibles",
+  "Field lines not re-traced · previous lines kept": "Líneas de campo sin recalcular · se mantienen las anteriores",
+  "Magnetosphere": "Magnetosfera"
 }

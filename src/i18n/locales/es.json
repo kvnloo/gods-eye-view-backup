@@ -5770,5 +5770,10 @@
     "one": "{count} aviso de la FAA no se muestra completo en el mapa",
     "many": "{count} de avisos de la FAA no se muestran completos en el mapa",
     "other": "{count} avisos de la FAA no se muestran completos en el mapa"
-  }
+  },
+  "NOAA SWPC solar wind": "viento solar NOAA SWPC",
+  "extrapolated": "extrapolado",
+  "Solar wind feed unavailable": "Datos de viento solar no disponibles",
+  "Field lines not re-traced · previous lines kept": "Líneas de campo sin recalcular · se mantienen las anteriores",
+  "Magnetosphere": "Magnetosfera"
 }

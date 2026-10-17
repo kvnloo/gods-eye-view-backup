@@ -6334,5 +6334,10 @@
     "few": "{count} إشعارات من FAA لا تظهر كاملة على الخريطة",
     "many": "{count} إشعارًا من FAA لا يظهر كاملًا على الخريطة",
     "other": "{count} إشعار من FAA لا يظهر كاملًا على الخريطة"
-  }
+  },
+  "NOAA SWPC solar wind": "الرياح الشمسية من NOAA SWPC",
+  "extrapolated": "مستقرأ",
+  "Solar wind feed unavailable": "تغذية الرياح الشمسية غير متاحة",
+  "Field lines not re-traced · previous lines kept": "لم تُعَد خطوط المجال · أُبقيت الخطوط السابقة",
+  "Magnetosphere": "الغلاف المغناطيسي"
 }

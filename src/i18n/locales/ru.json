@@ -5200,5 +5200,10 @@
   "Zoom to the ISS": "Приблизить к МКС",
   "Zoom to Tiangong": "Приблизить к «Тяньгун»",
   "ΔE": "ΔВ",
-  "ΔN": "ΔС"
+  "ΔN": "ΔС",
+  "NOAA SWPC solar wind": "солнечный ветер NOAA SWPC",
+  "extrapolated": "экстраполяция",
+  "Solar wind feed unavailable": "Данные о солнечном ветре недоступны",
+  "Field lines not re-traced · previous lines kept": "Силовые линии не пересчитаны · оставлены прежние",
+  "Magnetosphere": "Магнитосфера"
 }

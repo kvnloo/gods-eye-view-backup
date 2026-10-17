@@ -5418,5 +5418,10 @@
   "Zoom to the ISS": "تقريب إلى المحطة الدولية",
   "Zoom to Tiangong": "تقريب إلى تيانغونغ",
   "ΔE": "Δق",
-  "ΔN": "Δش"
+  "ΔN": "Δش",
+  "NOAA SWPC solar wind": "الرياح الشمسية من NOAA SWPC",
+  "extrapolated": "مستقرأ",
+  "Solar wind feed unavailable": "تغذية الرياح الشمسية غير متاحة",
+  "Field lines not re-traced · previous lines kept": "لم تُعَد خطوط المجال · أُبقيت الخطوط السابقة",
+  "Magnetosphere": "الغلاف المغناطيسي"
 }

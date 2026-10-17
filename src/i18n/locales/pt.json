@@ -5091,5 +5091,10 @@
   "Zoom to the ISS": "Aproximar da ISS",
   "Zoom to Tiangong": "Aproximar de Tiangong",
   "ΔE": "ΔL",
-  "ΔN": "ΔN"
+  "ΔN": "ΔN",
+  "NOAA SWPC solar wind": "Vento solar NOAA SWPC",
+  "extrapolated": "extrapolado",
+  "Solar wind feed unavailable": "Fluxo de vento solar indisponível",
+  "Field lines not re-traced · previous lines kept": "Linhas de campo não retraçadas · linhas anteriores mantidas",
+  "Magnetosphere": "Magnetosfera"
 }

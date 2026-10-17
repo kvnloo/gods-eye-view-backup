@@ -1682,7 +1682,7 @@
   "Heard by your receiver": "التقطه جهاز الاستقبال لديك",
   "1090 MHz": "1090 MHz",
   "978 MHz UAT": "978 MHz UAT",
-  "Browser SDR \u00b7 WebUSB": "SDR في المتصفح · WebUSB",
+  "Browser SDR · WebUSB": "SDR في المتصفح · WebUSB",
   "browser SDR": "SDR في المتصفح",
   "decoder feed": "مصدر المفكّك",
   "Your SDR receiver and decoder feed": "جهاز استقبال SDR لديك ومصدر المفكّك",
@@ -5167,5 +5167,10 @@
   "Hide {layer} rows": "إخفاء صفوف {layer}",
   "Near {item}": "قرب {item}",
   "All airlines and types": "كل شركات الطيران والطرازات",
-  "Only {codes}": "فقط {codes}"
+  "Only {codes}": "فقط {codes}",
+  "NOAA SWPC solar wind": "الرياح الشمسية من NOAA SWPC",
+  "extrapolated": "مستقرأ",
+  "Solar wind feed unavailable": "تغذية الرياح الشمسية غير متاحة",
+  "Field lines not re-traced · previous lines kept": "لم تُعَد خطوط المجال · أُبقيت الخطوط السابقة",
+  "Magnetosphere": "الغلاف المغناطيسي"
 }

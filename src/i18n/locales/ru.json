@@ -2487,7 +2487,7 @@
   "OpenFreeMap tiles timed out": "Тайлы OpenFreeMap: истекло время ожидания",
   "OpenFreeMap tiles unavailable": "Тайлы OpenFreeMap недоступны",
   "Heard by your receiver": "Принято вашим приёмником",
-  "Browser SDR \u00b7 WebUSB": "SDR в браузере · WebUSB",
+  "Browser SDR · WebUSB": "SDR в браузере · WebUSB",
   "browser SDR": "SDR в браузере",
   "decoder feed": "поток декодера",
   "Your SDR receiver and decoder feed": "Ваш приёмник SDR и поток декодера",
@@ -4949,5 +4949,10 @@
   "Hide {layer} rows": "Скрыть строки слоя {layer}",
   "Near {item}": "Рядом с {item}",
   "All airlines and types": "Все авиакомпании и типы",
-  "Only {codes}": "Только {codes}"
+  "Only {codes}": "Только {codes}",
+  "NOAA SWPC solar wind": "солнечный ветер NOAA SWPC",
+  "extrapolated": "экстраполяция",
+  "Solar wind feed unavailable": "Данные о солнечном ветре недоступны",
+  "Field lines not re-traced · previous lines kept": "Силовые линии не пересчитаны · оставлены прежние",
+  "Magnetosphere": "Магнитосфера"
 }

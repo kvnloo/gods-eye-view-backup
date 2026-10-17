@@ -972,7 +972,7 @@
   "Heard by your receiver": "Captado pelo seu receptor",
   "1090 MHz": "1090 MHz",
   "978 MHz UAT": "978 MHz UAT",
-  "Browser SDR \u00b7 WebUSB": "SDR do navegador · WebUSB",
+  "Browser SDR · WebUSB": "SDR do navegador · WebUSB",
   "browser SDR": "SDR do navegador",
   "decoder feed": "feed do decodificador",
   "Your SDR receiver and decoder feed": "Seu receptor SDR e o feed do decodificador",
@@ -4840,5 +4840,10 @@
   "Hide {layer} rows": "Ocultar linhas de {layer}",
   "Near {item}": "Perto de {item}",
   "All airlines and types": "Todas as companhias e tipos",
-  "Only {codes}": "Apenas {codes}"
+  "Only {codes}": "Apenas {codes}",
+  "NOAA SWPC solar wind": "Vento solar NOAA SWPC",
+  "extrapolated": "extrapolado",
+  "Solar wind feed unavailable": "Fluxo de vento solar indisponível",
+  "Field lines not re-traced · previous lines kept": "Linhas de campo não retraçadas · linhas anteriores mantidas",
+  "Magnetosphere": "Magnetosfera"
 }

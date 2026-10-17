@@ -5390,5 +5390,10 @@
   "key hint|RESET": "復位",
   "key hint|TILT": "傾斜",
   "key hint|ZOOM": "縮放",
-  "key|Home": "Home"
+  "key|Home": "Home",
+  "NOAA SWPC solar wind": "NOAA SWPC 太陽風",
+  "extrapolated": "外推",
+  "Solar wind feed unavailable": "太陽風資料來源無法使用",
+  "Field lines not re-traced · previous lines kept": "磁力線未重新追蹤 · 保留先前的磁力線",
+  "Magnetosphere": "磁層"
 }

@@ -5766,5 +5766,10 @@
   "key hint|RESET": "RECENTRER",
   "key hint|TILT": "INCLINER",
   "key hint|ZOOM": "ZOOMER",
-  "key|Home": "Home"
+  "key|Home": "Home",
+  "NOAA SWPC solar wind": "Vent solaire NOAA SWPC",
+  "extrapolated": "extrapolé",
+  "Solar wind feed unavailable": "Flux de vent solaire indisponible",
+  "Field lines not re-traced · previous lines kept": "Lignes de champ non retracées · lignes précédentes conservées",
+  "Magnetosphere": "Magnétosphère"
 }

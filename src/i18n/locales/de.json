@@ -5578,5 +5578,10 @@
   "key hint|RESET": "ZURÜCKSETZEN",
   "key hint|TILT": "NEIGEN",
   "key hint|ZOOM": "ZOOMEN",
-  "key|Home": "Pos1"
+  "key|Home": "Pos1",
+  "NOAA SWPC solar wind": "NOAA-SWPC-Sonnenwind",
+  "extrapolated": "extrapoliert",
+  "Solar wind feed unavailable": "Sonnenwind-Datenfeed nicht verfügbar",
+  "Field lines not re-traced · previous lines kept": "Feldlinien nicht neu verfolgt · vorherige Linien beibehalten",
+  "Magnetosphere": "Magnetosphäre"
 }

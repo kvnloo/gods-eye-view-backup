@@ -5613,5 +5613,10 @@
     "many": "{back} le pouvaient il y a moins de {hoursBack} h",
     "other": "{back} le pouvaient il y a moins de {hoursBack} h"
   },
-  "Show {count} more": "Afficher {count} de plus"
+  "Show {count} more": "Afficher {count} de plus",
+  "NOAA SWPC solar wind": "Vent solaire NOAA SWPC",
+  "extrapolated": "extrapolé",
+  "Solar wind feed unavailable": "Flux de vent solaire indisponible",
+  "Field lines not re-traced · previous lines kept": "Lignes de champ non retracées · lignes précédentes conservées",
+  "Magnetosphere": "Magnétosphère"
 }

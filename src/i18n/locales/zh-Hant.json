@@ -5261,5 +5261,10 @@
   "{back} could in the last {hoursBack} h": {
     "other": "過去 {hoursBack} 小時內有 {back} 顆可覆蓋該地"
   },
-  "Show {count} more": "再顯示 {count} 個"
+  "Show {count} more": "再顯示 {count} 個",
+  "NOAA SWPC solar wind": "NOAA SWPC 太陽風",
+  "extrapolated": "外推",
+  "Solar wind feed unavailable": "太陽風資料來源無法使用",
+  "Field lines not re-traced · previous lines kept": "磁力線未重新追蹤 · 保留先前的磁力線",
+  "Magnetosphere": "磁層"
 }

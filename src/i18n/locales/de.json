@@ -5437,5 +5437,10 @@
     "one": "{back} konnte es in den letzten {hoursBack} h",
     "other": "{back} konnten es in den letzten {hoursBack} h"
   },
-  "Show {count} more": "{count} weitere anzeigen"
+  "Show {count} more": "{count} weitere anzeigen",
+  "NOAA SWPC solar wind": "NOAA-SWPC-Sonnenwind",
+  "extrapolated": "extrapoliert",
+  "Solar wind feed unavailable": "Sonnenwind-Datenfeed nicht verfügbar",
+  "Field lines not re-traced · previous lines kept": "Feldlinien nicht neu verfolgt · vorherige Linien beibehalten",
+  "Magnetosphere": "Magnetosphäre"
 }

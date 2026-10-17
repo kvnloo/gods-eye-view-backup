@@ -5789,5 +5789,10 @@
     "many": "за останні {hoursBack} год це могли {back}",
     "other": "за останні {hoursBack} год це могли {back}"
   },
-  "Show {count} more": "Показати ще {count}"
+  "Show {count} more": "Показати ще {count}",
+  "NOAA SWPC solar wind": "Сонячний вітер NOAA SWPC",
+  "extrapolated": "екстрапольовано",
+  "Solar wind feed unavailable": "Потік даних сонячного вітру недоступний",
+  "Field lines not re-traced · previous lines kept": "Силові лінії не перераховано · попередні лінії збережено",
+  "Magnetosphere": "Магнітосфера"
 }

@@ -6141,5 +6141,10 @@
     "many": "أمكن ذلك لـ{back} قمرًا خلال آخر {hoursBack} س",
     "other": "أمكن ذلك لـ{back} قمر خلال آخر {hoursBack} س"
   },
-  "Show {count} more": "إظهار {count} أخرى"
+  "Show {count} more": "إظهار {count} أخرى",
+  "NOAA SWPC solar wind": "الرياح الشمسية من NOAA SWPC",
+  "extrapolated": "مستقرأ",
+  "Solar wind feed unavailable": "تغذية الرياح الشمسية غير متاحة",
+  "Field lines not re-traced · previous lines kept": "لم تُعَد خطوط المجال · أُبقيت الخطوط السابقة",
+  "Magnetosphere": "الغلاف المغناطيسي"
 }

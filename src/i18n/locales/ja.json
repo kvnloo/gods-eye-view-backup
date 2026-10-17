@@ -5166,5 +5166,10 @@
   "Until {time} · {direction}, low": "{time}まで · {direction}、低い",
   "{from}–{to}, low": "{from}–{to}、低い",
   "{from} – {to} UTC": "{from}～{to} UTC",
-  "No news matches these filters in this time range": "この時間帯で条件に合うニュースはありません"
+  "No news matches these filters in this time range": "この時間帯で条件に合うニュースはありません",
+  "NOAA SWPC solar wind": "NOAA SWPC 太陽風",
+  "extrapolated": "外挿",
+  "Solar wind feed unavailable": "太陽風フィードを利用できません",
+  "Field lines not re-traced · previous lines kept": "磁力線は再追跡されていません · 前の磁力線を保持",
+  "Magnetosphere": "磁気圏"
 }

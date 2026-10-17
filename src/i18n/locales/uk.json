@@ -5565,5 +5565,10 @@
   "Until {time} · {direction}, low": "До {time} · {direction}, низько",
   "{from}–{to}, low": "{from}–{to}, низько",
   "{from} – {to} UTC": "{from}–{to} UTC",
-  "No news matches these filters in this time range": "За цей проміжок немає новин за цими фільтрами"
+  "No news matches these filters in this time range": "За цей проміжок немає новин за цими фільтрами",
+  "NOAA SWPC solar wind": "Сонячний вітер NOAA SWPC",
+  "extrapolated": "екстрапольовано",
+  "Solar wind feed unavailable": "Потік даних сонячного вітру недоступний",
+  "Field lines not re-traced · previous lines kept": "Силові лінії не перераховано · попередні лінії збережено",
+  "Magnetosphere": "Магнітосфера"
 }

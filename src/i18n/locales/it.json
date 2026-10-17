@@ -5432,5 +5432,10 @@
   "Until {time} · {direction}, low": "Fino alle {time} · {direction}, basso",
   "{from}–{to}, low": "{from}–{to}, basso",
   "{from} – {to} UTC": "{from}–{to} UTC",
-  "No news matches these filters in this time range": "Nessuna notizia di questo intervallo corrisponde a questi filtri"
+  "No news matches these filters in this time range": "Nessuna notizia di questo intervallo corrisponde a questi filtri",
+  "NOAA SWPC solar wind": "Vento solare NOAA SWPC",
+  "extrapolated": "estrapolato",
+  "Solar wind feed unavailable": "Flusso del vento solare non disponibile",
+  "Field lines not re-traced · previous lines kept": "Linee di campo non ritracciate · linee precedenti mantenute",
+  "Magnetosphere": "Magnetosfera"
 }

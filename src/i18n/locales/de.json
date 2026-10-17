@@ -5299,5 +5299,10 @@
   "Until {time} · {direction}, low": "Bis {time} · {direction}, tief",
   "{from}–{to}, low": "{from}–{to}, tief",
   "{from} – {to} UTC": "{from}–{to} UTC",
-  "No news matches these filters in this time range": "Keine Nachrichten in diesem Zeitraum passen zu diesen Filtern"
+  "No news matches these filters in this time range": "Keine Nachrichten in diesem Zeitraum passen zu diesen Filtern",
+  "NOAA SWPC solar wind": "NOAA-SWPC-Sonnenwind",
+  "extrapolated": "extrapoliert",
+  "Solar wind feed unavailable": "Sonnenwind-Datenfeed nicht verfügbar",
+  "Field lines not re-traced · previous lines kept": "Feldlinien nicht neu verfolgt · vorherige Linien beibehalten",
+  "Magnetosphere": "Magnetosphäre"
 }

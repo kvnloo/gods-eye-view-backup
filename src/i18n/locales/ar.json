@@ -5390,5 +5390,10 @@
   "That rectangle has no area — drag further.": "هذا المستطيل بلا مساحة — اسحب أبعد.",
   "Rectangle": "مستطيل",
   "Freehand": "رسم حر",
-  "Draw on the world: click points (double-click or Enter finishes), or drag a rectangle or a freehand outline; Esc cancels": "ارسم على العالم: انقر النقاط (النقر المزدوج أو Enter للإنهاء)، أو اسحب مستطيلًا أو مخططًا حرًا؛ Esc للإلغاء"
+  "Draw on the world: click points (double-click or Enter finishes), or drag a rectangle or a freehand outline; Esc cancels": "ارسم على العالم: انقر النقاط (النقر المزدوج أو Enter للإنهاء)، أو اسحب مستطيلًا أو مخططًا حرًا؛ Esc للإلغاء",
+  "NOAA SWPC solar wind": "الرياح الشمسية من NOAA SWPC",
+  "extrapolated": "مستقرأ",
+  "Solar wind feed unavailable": "تغذية الرياح الشمسية غير متاحة",
+  "Field lines not re-traced · previous lines kept": "لم تُعَد خطوط المجال · أُبقيت الخطوط السابقة",
+  "Magnetosphere": "الغلاف المغناطيسي"
 }

@@ -24,6 +24,7 @@ import { WEATHER_PANEL_LAYER_IDS } from './contextLists.js';
 import { createNewsPanel } from './newsPanel.js';
 import { watchDisplayed } from './displayWatch.js';
 import { onPanelOpening } from './rail/panelContent.js';
+import { createGravityPanel } from './gravityPanel.js';
 import {
   translateFeedError,
   translateStatusLine,
@@ -167,6 +168,7 @@ const PANEL_GROUPS = [
       's2-ghostmaps',
       'shipwrecks',
       'news',
+      'gravity',
     ],
   },
   {
@@ -531,6 +533,12 @@ export class LayerPanel {
       container: container?.ownerDocument?.getElementById?.('news-panel-body'),
       setLayerParams: this.setLayerParams,
     });
+    this._gravityPanel?.destroy();
+    this._gravityPanel = createGravityPanel({
+      container:
+        container?.ownerDocument?.getElementById?.('gravity-panel-body'),
+      setLayerParams: this.setLayerParams,
+    });
     this._mountRecentImagery();
     this._renderToggles();
   }
@@ -723,6 +731,8 @@ export class LayerPanel {
     this._offTime = null;
     this._newsPanel?.destroy();
     this._newsPanel = null;
+    this._gravityPanel?.destroy();
+    this._gravityPanel = null;
     this._recentImageryPanel?.destroy();
     this._recentImageryPanel = null;
     this._recentImageryFactory = null;

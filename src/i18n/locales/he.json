@@ -5766,5 +5766,10 @@
   "key hint|RESET": "מאפס",
   "key hint|TILT": "להטיה",
   "key hint|ZOOM": "זום",
-  "key|Home": "Home"
+  "key|Home": "Home",
+  "NOAA SWPC solar wind": "רוח סולארית מ-NOAA SWPC",
+  "extrapolated": "מוערך באקסטרפולציה",
+  "Solar wind feed unavailable": "נתוני הרוח הסולארית אינם זמינים",
+  "Field lines not re-traced · previous lines kept": "קווי השדה לא חושבו מחדש · הקווים הקודמים נשמרו",
+  "Magnetosphere": "מגנטוספרה"
 }

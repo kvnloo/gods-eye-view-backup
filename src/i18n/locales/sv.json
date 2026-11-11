@@ -1497,7 +1497,7 @@
   "Heard by your receiver": "Hört av den egna mottagaren",
   "1090 MHz": "1090 MHz",
   "978 MHz UAT": "978 MHz UAT",
-  "Browser SDR \u00b7 WebUSB": "SDR i webbläsaren · WebUSB",
+  "Browser SDR · WebUSB": "SDR i webbläsaren · WebUSB",
   "browser SDR": "SDR i webbläsaren",
   "decoder feed": "avkodarflöde",
   "Your SDR receiver and decoder feed": "Egen SDR-mottagare och eget avkodarflöde",
@@ -4729,5 +4729,10 @@
   "{n} more in range, farther out": "{n} till inom räckvidd, längre bort",
   "Show {layer} rows": "Visa rader för {layer}",
   "Hide {layer} rows": "Dölj rader för {layer}",
-  "Near {item}": "Nära {item}"
+  "Near {item}": "Nära {item}",
+  "NOAA SWPC solar wind": "Solvind från NOAA SWPC",
+  "extrapolated": "extrapolerad",
+  "Solar wind feed unavailable": "Solvindsdata är inte tillgängliga",
+  "Field lines not re-traced · previous lines kept": "Fältlinjerna har inte räknats om · tidigare linjer behålls",
+  "Magnetosphere": "Magnetosfär"
 }

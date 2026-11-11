@@ -4954,5 +4954,10 @@
   "That rectangle has no area — drag further.": "Den rektangeln har ingen yta – dra längre.",
   "Rectangle": "Rektangel",
   "Freehand": "Frihand",
-  "Draw on the world: click points (double-click or Enter finishes), or drag a rectangle or a freehand outline; Esc cancels": "Rita på världen: klicka punkter (dubbelklick eller Enter avslutar), eller dra en rektangel eller en frihandskontur; Esc avbryter"
+  "Draw on the world: click points (double-click or Enter finishes), or drag a rectangle or a freehand outline; Esc cancels": "Rita på världen: klicka punkter (dubbelklick eller Enter avslutar), eller dra en rektangel eller en frihandskontur; Esc avbryter",
+  "NOAA SWPC solar wind": "Solvind från NOAA SWPC",
+  "extrapolated": "extrapolerad",
+  "Solar wind feed unavailable": "Solvindsdata är inte tillgängliga",
+  "Field lines not re-traced · previous lines kept": "Fältlinjerna har inte räknats om · tidigare linjer behålls",
+  "Magnetosphere": "Magnetosfär"
 }

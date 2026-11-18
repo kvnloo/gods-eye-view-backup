@@ -4848,7 +4848,7 @@
   "Draw on the world: click points (double-click or Enter finishes), or drag a rectangle or a freehand outline; Esc cancels": "在地圖上繪製：點擊各點（雙擊或按 Enter 完成），或拖出矩形或手繪輪廓；按 Esc 取消",
   "NOAA SWPC solar wind": "NOAA SWPC 太陽風",
   "extrapolated": "外推",
-  "Solar wind feed unavailable": "太陽風資料來源無法使用",
+  "Solar wind feed unavailable": "太陽風數據源不可用",
   "Field lines not re-traced · previous lines kept": "磁力線未重新追蹤 · 保留先前的磁力線",
   "Magnetosphere": "磁層"
 }

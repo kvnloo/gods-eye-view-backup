@@ -17,6 +17,7 @@ import { createProviderCommands } from '../providerCommands.js';
 import { createVoicePanelHost } from './host.js';
 import { createTestVoiceUi } from '../../testSupport/voiceUi.mjs';
 import { mountVoiceView } from '../../testSupport/voiceView.mjs';
+import { MOBILE_SHELL_MEDIA_QUERY } from '../../ui/panelRailGeometry.js';
 
 const $ = (selector) => globalThis.document.querySelector(selector);
 const exists = (selector) => $(selector) !== null;

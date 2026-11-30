@@ -4674,5 +4674,21 @@
   "{value} M": "{value} 米",
   "{view} · {layers} off": "{view} · {layers} 已关闭",
   "{view} · {layers} on": "{view} · {layers} 已开启",
-  "{view} · {on} on · {off} off": "{view} · {on} 已开启 · {off} 已关闭"
+  "{view} · {on} on · {off} off": "{view} · {on} 已开启 · {off} 已关闭",
+  "Flights spotlight": "高亮航班",
+  "{target} flights": "{target}航班",
+  "Military flights spotlight": "高亮军用航班",
+  "{target} military flights": "军用航班 · {target}",
+  "Vessels spotlight": "高亮船舶",
+  "{target} vessels": "船舶 · {target}",
+  "Satellites spotlight": "高亮卫星",
+  "{target} satellites": "卫星 · {target}",
+  "Earthquakes spotlight": "高亮地震",
+  "{target} earthquakes": "地震 · {target}",
+  "Fires spotlight": "高亮火情",
+  "{target} fires": "火情 · {target}",
+  "Contacts spotlight": "高亮目标",
+  "{target} contacts": "目标 · {target}",
+  "Heavy aircraft": "重型飞机",
+  "Super-heavy aircraft": "超重型飞机"
 }

@@ -5219,5 +5219,21 @@
   "{value} M": "{value} م",
   "{view} · {layers} off": "{view} · {layers}: إيقاف",
   "{view} · {layers} on": "{view} · {layers}: تشغيل",
-  "{view} · {on} on · {off} off": "{view} · {on}: تشغيل · {off}: إيقاف"
+  "{view} · {on} on · {off} off": "{view} · {on}: تشغيل · {off}: إيقاف",
+  "Flights spotlight": "الرحلات المبرزة",
+  "{target} flights": "رحلات {target}",
+  "Military flights spotlight": "الرحلات العسكرية المبرزة",
+  "{target} military flights": "رحلات عسكرية · {target}",
+  "Vessels spotlight": "السفن المبرزة",
+  "{target} vessels": "سفن · {target}",
+  "Satellites spotlight": "الأقمار الصناعية المبرزة",
+  "{target} satellites": "أقمار صناعية · {target}",
+  "Earthquakes spotlight": "الزلازل المبرزة",
+  "{target} earthquakes": "زلازل · {target}",
+  "Fires spotlight": "الحرائق المبرزة",
+  "{target} fires": "حرائق · {target}",
+  "Contacts spotlight": "الأهداف المبرزة",
+  "{target} contacts": "أهداف · {target}",
+  "Heavy aircraft": "طائرات ثقيلة",
+  "Super-heavy aircraft": "طائرات فائقة الثقل"
 }

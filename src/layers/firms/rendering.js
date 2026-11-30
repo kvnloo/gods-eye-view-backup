@@ -54,7 +54,9 @@ export function createRendering({
     if (allFires.length === 0 && layerState._lastUpdate === null) return;
     notifiedStandIn = standIn;
     notifiedAllFires = allFires;
-    standIn.onFires(allFires);
+    // With the snapshot they were adapted from: a stand-in pairs them with
+    // that, never with whatever its feed holds when this arrives.
+    standIn.onFires(allFires, layerState._allFiresPayload ?? null);
   }
 
   /**
@@ -160,7 +162,6 @@ export function createRendering({
     const set = layerState._icons;
     if (!set) return;
     set.show = layerState._enabled && !layerState._standIn && heat < 1;
-    if (layerOpacity < 1) set.setOptions?.({ alpha: layerOpacity });
     if (!changed || !drawnGlows.size) return;
     const faded = [];
     for (const drawn of drawnGlows.values()) {
@@ -178,8 +179,10 @@ export function createRendering({
     if (clamped === layerOpacity) return true;
     layerOpacity = clamped;
     const heat = Math.max(0, layerState._handoffHeat ?? 0);
+    // Only the heat imagery here: the Smart Layers controller fades the
+    // marker draw sets by their `firms:` prefix, so applying the alpha to the
+    // icons too would square it.
     layerState._heatImagery?.setOpacity(heat * layerOpacity);
-    layerState._icons?.setOptions?.({ alpha: layerOpacity });
     return true;
   }
 
@@ -560,7 +563,6 @@ export function createRendering({
         layerState._enabled &&
         !layerState._standIn &&
         !(layerState._handoffHeat >= 1),
-      ...(layerOpacity < 1 ? { alpha: layerOpacity } : {}),
       drawOrder: spriteDrawOrder?.('firms') ?? 0,
     });
     // Columns of no rows put the set's host in the scene now, rather than

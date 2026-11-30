@@ -5001,5 +5001,21 @@
   "{value} M": "{value} М",
   "{view} · {layers} off": "{view} · {layers}: выкл.",
   "{view} · {layers} on": "{view} · {layers}: вкл.",
-  "{view} · {on} on · {off} off": "{view} · {on}: вкл. · {off}: выкл."
+  "{view} · {on} on · {off} off": "{view} · {on}: вкл. · {off}: выкл.",
+  "Flights spotlight": "Выделенные рейсы",
+  "{target} flights": "Рейсы · {target}",
+  "Military flights spotlight": "Выделенные военные рейсы",
+  "{target} military flights": "Военные рейсы · {target}",
+  "Vessels spotlight": "Выделенные суда",
+  "{target} vessels": "Суда · {target}",
+  "Satellites spotlight": "Выделенные спутники",
+  "{target} satellites": "Спутники · {target}",
+  "Earthquakes spotlight": "Выделенные землетрясения",
+  "{target} earthquakes": "Землетрясения · {target}",
+  "Fires spotlight": "Выделенные пожары",
+  "{target} fires": "Пожары · {target}",
+  "Contacts spotlight": "Выделенные контакты",
+  "{target} contacts": "Контакты · {target}",
+  "Heavy aircraft": "Тяжёлые самолёты",
+  "Super-heavy aircraft": "Сверхтяжёлые самолёты"
 }

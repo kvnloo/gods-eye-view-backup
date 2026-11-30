@@ -5603,6 +5603,150 @@ test('[Wave1] SpatialHash.collides expands query bounds by padding (translation-
   assert.equal(hash.collides({ x: 39, y: 10, w: 12, h: 12 }, 4), false);
 });
 
+test('a camera cut retires a box lost on the cut frame', () => {
+  const env = installHostEnv({ altitudeM: 60_000 });
+  try {
+    const contact = {
+      sourceId: 'old',
+      position: worldAtScreen(800, 450),
+      type: 'AIR',
+    };
+    let contacts = [contact];
+    initWorldOverlay(env.viewer);
+    initDetection(
+      env.viewer,
+      [{ id: 'flights', getDetectableObjects: () => contacts }],
+      () => {},
+    );
+    setDetectionTuning({ densityPct: 100 });
+    setMode('DENSE');
+    env.advance(250);
+    env.postRender.raise();
+    assert.equal(getDetectionDiagnostics().boxCount, 1);
+
+    contacts = [];
+    env.viewer.camera.positionWC.z *= -1;
+    for (const elapsed of [16, 16, 32]) {
+      env.advance(elapsed);
+      env.postRender.raise();
+      assert.deepEqual(getDetectionDiagnostics().demandByLayer, {});
+      assert.equal(getDetectionDiagnostics().boxCount, 0);
+      assert.equal(contact._boxState.active, false);
+    }
+  } finally {
+    env.cleanup();
+  }
+});
+
+test('a lost box is visible during its fade only while above the horizon', () => {
+  const env = installHostEnv({ altitudeM: 60_000 });
+  try {
+    const position = worldAtScreen(800, 450);
+    let contacts = [{ sourceId: 'lost', position, type: 'AIR' }];
+    initWorldOverlay(env.viewer);
+    initDetection(
+      env.viewer,
+      [{ id: 'flights', getDetectableObjects: () => contacts }],
+      () => {},
+    );
+    setDetectionTuning({ densityPct: 100 });
+    setMode('DENSE');
+    env.advance(250);
+    env.postRender.raise();
+    assert.equal(getDetectionDiagnostics().boxCount, 1);
+
+    contacts = [];
+    env.advance(250);
+    env.postRender.raise();
+    assert.equal(getDetectionDiagnostics().boxCount, 1);
+    rendererOf(env.viewer).query.isOccluded = (point) =>
+      point.x === position.x &&
+      point.y === position.y &&
+      point.z === position.z;
+    env.advance(16);
+    env.postRender.raise();
+    assert.equal(getDetectionDiagnostics().boxCount, 0);
+  } finally {
+    env.cleanup();
+  }
+});
+
+test('DataManager Map registration uses module lookups between solves', () => {
+  const env = installHostEnv({ altitudeM: 60_000 });
+  try {
+    const layer = {
+      contacts: [
+        { sourceId: 'live', position: worldAtScreen(800, 450), type: 'AIR' },
+      ],
+      scans: 0,
+      trackedLookups: 0,
+      ids: [],
+      getDetectableObjects() {
+        this.scans++;
+        return this.contacts;
+      },
+      getDetectableObjectById(id) {
+        this.ids.push(id);
+        return this.contacts.find((contact) => contact.sourceId === id);
+      },
+      getTrackedDetectableObject() {
+        this.trackedLookups++;
+        return null;
+      },
+    };
+    initWorldOverlay(env.viewer);
+    initDetection(env.viewer, [], () => {});
+    registerDetectionLayers(
+      new Map([['flights', { module: layer, enabled: true }]]),
+    );
+    setDetectionTuning({ densityPct: 100 });
+    setMode('DENSE');
+    env.advance(250);
+    env.postRender.raise();
+    assert.equal(getDetectionDiagnostics().boxCount, 1);
+    const solveScans = layer.scans;
+    for (let i = 0; i < 6; i++) {
+      env.advance(16);
+      env.postRender.raise();
+      assert.equal(getDetectionDiagnostics().didSolve, false);
+    }
+    assert.equal(layer.scans, solveScans);
+    assert.deepEqual(layer.ids, Array(6).fill('live'));
+    assert.equal(layer.trackedLookups, 6);
+  } finally {
+    env.cleanup();
+  }
+});
+
+test('the first solve preserves demand and boxes across 17 layers', () => {
+  const env = installHostEnv({ altitudeM: 60_000 });
+  try {
+    const layers = Array.from({ length: 17 }, (_, i) => {
+      const contact = {
+        sourceId: i,
+        type: 'AIR',
+        position: worldAtScreen(
+          550 + (i % 5) * 125,
+          260 + Math.floor(i / 5) * 125,
+        ),
+      };
+      return { id: `layer-${i}`, getDetectableObjects: () => [contact] };
+    });
+    initWorldOverlay(env.viewer);
+    initDetection(env.viewer, layers, () => {});
+    setDetectionTuning({ densityPct: 100 });
+    setMode('DENSE');
+    env.advance(250);
+    env.postRender.raise();
+    const diag = getDetectionDiagnostics();
+    const expected = Object.fromEntries(layers.map(({ id }) => [id, 1]));
+    assert.deepEqual(diag.demandByLayer, expected);
+    assert.deepEqual(diag.boxesByLayer, expected);
+  } finally {
+    env.cleanup();
+  }
+});
+
 test('[Wave1] camera teleport retires fading BoxStates via unified helper with zero stale object caches', () => {
   const env = installHostEnv({ width: 1600, height: 900, altitudeM: 60_000 });
   try {

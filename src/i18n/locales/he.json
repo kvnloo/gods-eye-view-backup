@@ -4892,5 +4892,21 @@
   "{value} M": "{value} מ׳",
   "{view} · {layers} off": "{view} · {layers}: כבוי",
   "{view} · {layers} on": "{view} · {layers}: פועל",
-  "{view} · {on} on · {off} off": "{view} · {on}: פועל · {off}: כבוי"
+  "{view} · {on} on · {off} off": "{view} · {on}: פועל · {off}: כבוי",
+  "Flights spotlight": "טיסות מודגשות",
+  "{target} flights": "טיסות {target}",
+  "Military flights spotlight": "טיסות צבאיות מודגשות",
+  "{target} military flights": "טיסות צבאיות · {target}",
+  "Vessels spotlight": "כלי שיט מודגשים",
+  "{target} vessels": "כלי שיט · {target}",
+  "Satellites spotlight": "לוויינים מודגשים",
+  "{target} satellites": "לוויינים · {target}",
+  "Earthquakes spotlight": "רעידות אדמה מודגשות",
+  "{target} earthquakes": "רעידות אדמה · {target}",
+  "Fires spotlight": "שריפות מודגשות",
+  "{target} fires": "שריפות · {target}",
+  "Contacts spotlight": "מטרות מודגשות",
+  "{target} contacts": "מטרות · {target}",
+  "Heavy aircraft": "מטוסים כבדים",
+  "Super-heavy aircraft": "מטוסים כבדים במיוחד"
 }

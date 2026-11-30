@@ -6,6 +6,14 @@
  * @module data/spotlight
  */
 
+import {
+  aircraftCategory,
+  AIRCRAFT_CATEGORIES,
+  AIRCRAFT_CLASS_LABELS,
+  classifyAircraft,
+} from './aircraftClass.js';
+import { isAircraftLayer } from './aircraftLayerIds.js';
+
 const EMPTY_PREFIXES = Object.freeze([]);
 
 /**
@@ -619,8 +627,23 @@ function matchesAnyPrefix(text, lowerPrefixes) {
   return false;
 }
 
-function matchesClass(record, targetClasses) {
-  const klass = readRecordField(record, 'aircraftClass');
+// Expand the Flights category once when compiling the predicate.
+function classTargetsFor(name) {
+  if (AIRCRAFT_CATEGORIES.includes(name))
+    return Object.keys(AIRCRAFT_CLASS_LABELS).filter(
+      (klass) => aircraftCategory(klass) === name,
+    );
+  if (Object.hasOwn(AIRCRAFT_CLASS_SYNONYMS, name))
+    return AIRCRAFT_CLASS_SYNONYMS[name];
+  return Object.hasOwn(AIRCRAFT_CLASS_LABELS, name) ? [name] : null;
+}
+
+function matchesClass(layerId, record, targetClasses) {
+  const klass =
+    readRecordField(record, 'aircraftClass') ||
+    (isAircraftLayer(layerId) &&
+      (record.typeCode || record.category != null) &&
+      classifyAircraft(record));
   if (typeof klass !== 'string') return false;
   for (let i = 0; i < targetClasses.length; i += 1) {
     if (equalsTrimmedIgnoreCase(klass, targetClasses[i])) return true;
@@ -708,8 +731,8 @@ export function buildSpotlightPredicate(spec = {}) {
   // 2) Aircraft class match (including synonyms like "heavy" -> widebody/quadjet)
   if (typeof spec.aircraftClass === 'string' && spec.aircraftClass.trim()) {
     const normClass = spec.aircraftClass.trim().toLowerCase();
-    const targets = AIRCRAFT_CLASS_SYNONYMS[normClass] || [normClass];
-    checks.push((_layerId, record) => matchesClass(record, targets));
+    const targets = classTargetsFor(normClass) || [normClass];
+    checks.push((layerId, record) => matchesClass(layerId, record, targets));
   }
 
   // 3) Analyst-style structured filters
@@ -798,7 +821,7 @@ export function buildSpotlightPredicate(spec = {}) {
       .replace(QUERY_VEHICLE_TAIL, '')
       .replace(QUERY_CARRIER_TAIL, '')
       .trim();
-    const classTargets = AIRCRAFT_CLASS_SYNONYMS[stripped] || null;
+    const classTargets = classTargetsFor(stripped);
 
     if (airlinePrefixes.length > 0) {
       const opNeedle = lowerCanonical || stripped || lowerQuery;
@@ -809,10 +832,15 @@ export function buildSpotlightPredicate(spec = {}) {
         return matchesAnyPrefix(record.callsign, airlinePrefixes);
       });
     } else if (classTargets) {
-      checks.push((_layerId, record) => matchesClass(record, classTargets));
+      checks.push((layerId, record) =>
+        matchesClass(layerId, record, classTargets),
+      );
     } else {
       const needle = stripped || lowerQuery;
-      checks.push((_layerId, record) => {
+      const knownType = classifyAircraft({ typeCode: needle }) !== 'unknown';
+      checks.push((layerId, record) => {
+        if (knownType && isAircraftLayer(layerId))
+          return equalsTrimmedIgnoreCase(record.typeCode, needle);
         if (includesIgnoreCase(record.callsign, needle)) return true;
         if (includesIgnoreCase(record.name, needle)) return true;
         if (includesIgnoreCase(readRecordField(record, 'operator'), needle))
@@ -847,6 +875,7 @@ export function buildSpotlightPredicate(spec = {}) {
 let _active = false;
 let _revision = 0;
 let _label = '';
+let _labelWords = null;
 let _layerKey = null;
 let _matchField = null;
 let _matchValue = null;
@@ -864,6 +893,7 @@ function freezeStateSnapshot() {
     active: _active,
     revision: _revision,
     label: _label,
+    labelWords: _labelWords,
     layerKey: _layerKey,
     matchField: _matchField,
     matchValue: _matchValue,
@@ -959,6 +989,7 @@ export function setSpotlight({
 } = {}) {
   _active = true;
   _revision += 1;
+  _labelWords = null;
   _label = typeof label === 'string' ? label.trim() : String(label ?? '');
   _layerKey =
     typeof layerKey === 'string' && layerKey.trim() ? layerKey.trim() : null;
@@ -992,6 +1023,7 @@ export function clearSpotlight() {
   _active = false;
   _revision += 1;
   _label = '';
+  _labelWords = null;
   _layerKey = null;
   _matchField = null;
   _matchValue = null;
@@ -1143,6 +1175,8 @@ export function refreshSpotlightFromAnalystItems(items, meta = {}) {
         ? meta.label.trim()
         : String(meta.label ?? '')
       : _label;
+  if ('label' in meta || 'labelWords' in meta)
+    _labelWords = deepFreezeShallowSpec(meta.labelWords);
   _matchField =
     'matchField' in meta
       ? typeof meta.matchField === 'string' && meta.matchField.trim()

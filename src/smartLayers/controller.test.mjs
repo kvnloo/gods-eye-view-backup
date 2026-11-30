@@ -5940,3 +5940,43 @@ test('Smart Layers dissolve: 380 ms enable ramp, 240 ms retire ramp before disab
     ctrl.destroy();
   }
 });
+
+test('a CCTV probe that times out and cannot retire leaves the layer visible, never on at alpha 0', async () => {
+  const { timers, advance } = fakeTimers();
+  const fm = fakeManager({
+    enabled: ['flights', 'ais-live-vessels'],
+    camerasNear: null,
+    cctvLoadImmediate: false,
+  });
+  const origSetEnabled = fm.manager.setEnabled.bind(fm.manager);
+  // The manager declines to turn CCTV off.
+  fm.manager.setEnabled = async (id, enabled, opts) =>
+    id === 'cctv' && !enabled ? false : origSetEnabled(id, enabled, opts);
+  const alphas = [];
+  const fc = fakeCamera({ ...BOSTON, height: 5_000 });
+  const ctrl = createSmartLayersController({
+    manager: fm.manager,
+    camera: fc.camera,
+    timers,
+    storage: memoryStorage(),
+    startLayerIds: ['flights', 'ais-live-vessels'],
+    host: {
+      setLayerOpacity(id, alpha) {
+        if (id === 'cctv') alphas.push(alpha);
+      },
+    },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    reducedMotion: false,
+  });
+  await advance(SETTLE_MS);
+  fc.moveTo({ height: 4_500 });
+  await advance(LONG_DWELL_MS);
+  assert.equal(fm.manager.isEnabled('cctv'), true);
+  assert.equal(alphas[0], 0, 'the probe primes its dissolve at 0');
+  await advance(PROBE_TIMEOUT_MS);
+  await advance(10);
+  assert.equal(fm.manager.isEnabled('cctv'), true, 'still on');
+  assert.equal(alphas.at(-1), 1, 'and visible');
+  ctrl.destroy();
+});

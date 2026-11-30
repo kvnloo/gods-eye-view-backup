@@ -960,6 +960,9 @@ export function createSmartLayersController({
       ) {
         return;
       }
+      // The layer stays on: a probe that primed its dissolve at 0 and then
+      // timed out must not leave it enabled but invisible.
+      if (dimmedLayerIds.has('cctv')) applyLayerOpacity('cctv', 1);
       probedCctvPendingReconcile = true;
       if (smartEnabled && !autoActiveIds.has('cctv')) {
         autoActiveIds.add('cctv');

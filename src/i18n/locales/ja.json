@@ -4674,5 +4674,21 @@
   "{value} M": "{value} M",
   "{view} · {layers} off": "{view} · {layers} オフ",
   "{view} · {layers} on": "{view} · {layers} オン",
-  "{view} · {on} on · {off} off": "{view} · {on} オン · {off} オフ"
+  "{view} · {on} on · {off} off": "{view} · {on} オン · {off} オフ",
+  "Flights spotlight": "強調表示中のフライト",
+  "{target} flights": "{target}のフライト",
+  "Military flights spotlight": "強調表示中の軍用機",
+  "{target} military flights": "軍用機 · {target}",
+  "Vessels spotlight": "強調表示中の船舶",
+  "{target} vessels": "船舶 · {target}",
+  "Satellites spotlight": "強調表示中の衛星",
+  "{target} satellites": "衛星 · {target}",
+  "Earthquakes spotlight": "強調表示中の地震",
+  "{target} earthquakes": "地震 · {target}",
+  "Fires spotlight": "強調表示中の火災",
+  "{target} fires": "火災 · {target}",
+  "Contacts spotlight": "強調表示中の対象",
+  "{target} contacts": "対象 · {target}",
+  "Heavy aircraft": "大型機",
+  "Super-heavy aircraft": "超大型機"
 }

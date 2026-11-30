@@ -7100,7 +7100,8 @@
       "src/ui/contextEvents.js",
       "src/ui/hazardSources.js",
       "src/data/spotlight.js",
-      "src/data/worldHierarchy.js"
+      "src/data/worldHierarchy.js",
+      "src/data/aircraftLayerIds.js"
     ],
     "external": [
       "hls.js",

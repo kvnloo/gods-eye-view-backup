@@ -4783,5 +4783,21 @@
   "{value} M": "{value} M",
   "{view} · {layers} off": "{view} · {layers} av",
   "{view} · {layers} on": "{view} · {layers} på",
-  "{view} · {on} on · {off} off": "{view} · {on} på · {off} av"
+  "{view} · {on} on · {off} off": "{view} · {on} på · {off} av",
+  "Flights spotlight": "Markerade flygningar",
+  "{target} flights": "Flygningar · {target}",
+  "Military flights spotlight": "Markerade militärflygningar",
+  "{target} military flights": "Militärflygningar · {target}",
+  "Vessels spotlight": "Markerade fartyg",
+  "{target} vessels": "Fartyg · {target}",
+  "Satellites spotlight": "Markerade satelliter",
+  "{target} satellites": "Satelliter · {target}",
+  "Earthquakes spotlight": "Markerade jordbävningar",
+  "{target} earthquakes": "Jordbävningar · {target}",
+  "Fires spotlight": "Markerade bränder",
+  "{target} fires": "Bränder · {target}",
+  "Contacts spotlight": "Markerade kontakter",
+  "{target} contacts": "Kontakter · {target}",
+  "Heavy aircraft": "Tunga flygplan",
+  "Super-heavy aircraft": "Supertunga flygplan"
 }

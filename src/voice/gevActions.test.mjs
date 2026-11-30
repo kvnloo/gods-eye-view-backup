@@ -11018,3 +11018,73 @@ test('spotlight_entities and clear_spotlight match enriched and un-enriched live
     clearSpotlight();
   }
 });
+
+test('analyst Spotlight counts and highlights the same contacts within its radius', async (t) => {
+  t.after(clearSpotlight);
+  const rows = [
+    { id: 'near', icao24: 'a00001', lat: 10.01, lon: 20, altitudeM: 7000 },
+    { id: 'far', icao24: 'a00002', lat: 11, lon: 20, altitudeM: 7000 },
+    { id: 'low', icao24: 'a00003', lat: 10.01, lon: 20, altitudeM: 5000 },
+  ];
+  const { runner } = manifestRunner({
+    flights: {
+      getStats: () => ({ count: rows.length, lastUpdate: Date.now() }),
+      getAnalystRecords: () => rows,
+    },
+  });
+  const response = await runner('analyst_query', {
+    layers: ['flights'],
+    scope: { kind: 'radius', km: 20, center: { lat: 10, lon: 20 } },
+    filters: [{ field: 'altitudeM', op: 'gt', value: 6000 }],
+    spotlight: true,
+  });
+  assert.equal(response.count, 1);
+  assert.equal(getSpotlightState().matchCount, 1);
+  assert.deepEqual(
+    rows
+      .filter((row) => isSpotlightMatch('flights', row.icao24, row))
+      .map((row) => row.id),
+    ['near'],
+  );
+});
+
+test('the Spotlight chip translates generated labels at render time and preserves explicit labels', async (t) => {
+  const { createSSRApp } = await import('vue');
+  const { createPinia } = await import('pinia');
+  const { renderToString } = await import('vue/server-renderer');
+  const { default: Omnibar } = await import('../ui/views/panels/Omnibar.vue');
+  const { getLocale, setLocale } = await import('../i18n/index.js');
+  const previous = getLocale();
+  t.after(async () => {
+    clearSpotlight();
+    await setLocale(previous);
+  });
+  const chip = async () =>
+    (await renderToString(createSSRApp(Omnibar).use(createPinia()))).match(
+      /class="omnibar-spotlight-pill__label"[^>]*>([^<]*)</,
+    )?.[1];
+  const { runner } = manifestRunner({
+    flights: {
+      getStats: () => ({ count: 1, lastUpdate: Date.now() }),
+      getAnalystRecords: () => [
+        { id: 'DAL101', lat: 10, lon: 20, callsign: 'DAL101' },
+      ],
+    },
+  });
+  await setLocale('en');
+  await runner('analyst_query', {
+    layers: ['flights'],
+    scope: { kind: 'anywhere' },
+    spotlight: true,
+  });
+  assert.equal(await chip(), 'Flights spotlight');
+  await setLocale('es');
+  assert.equal(await chip(), 'Vuelos destacados');
+  await runner('spotlight_entities', { operator: 'Delta' });
+  assert.equal(await chip(), 'Vuelos de Delta');
+  await runner('spotlight_entities', {
+    operator: 'Delta',
+    label: 'Flights spotlight',
+  });
+  assert.equal(await chip(), 'Flights spotlight');
+});

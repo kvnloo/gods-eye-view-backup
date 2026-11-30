@@ -1341,6 +1341,14 @@ function _makeDetectionLayerEntry(mod, explicitId, record) {
     _module: mod,
     _record: record || null,
     getDetectableObjects: (opts) => mod.getDetectableObjects(opts),
+    getDetectableObjectById:
+      typeof mod.getDetectableObjectById === 'function'
+        ? (id) => mod.getDetectableObjectById(id)
+        : undefined,
+    getTrackedDetectableObject:
+      typeof mod.getTrackedDetectableObject === 'function'
+        ? () => mod.getTrackedDetectableObject()
+        : undefined,
   };
 }
 
@@ -1527,10 +1535,10 @@ function _recordProtectedIcon(sx, sy, halfW, halfH, layerId, sourceId) {
   if (_protectedIconXs.length < _protectedIconCount) {
     let cap = _protectedIconXs.length;
     while (cap < _protectedIconCount) cap *= 2;
-    const nextX = new Float32Array(cap);
-    const nextY = new Float32Array(cap);
-    const nextW = new Float32Array(cap);
-    const nextH = new Float32Array(cap);
+    const nextX = new Float64Array(cap);
+    const nextY = new Float64Array(cap);
+    const nextW = new Float64Array(cap);
+    const nextH = new Float64Array(cap);
     nextX.set(_protectedIconXs);
     nextY.set(_protectedIconYs);
     nextW.set(_protectedIconHalfWs);
@@ -3136,6 +3144,7 @@ function _baseHalfExtents(obj, camPos, isProtected, out) {
     out.halfH = 7;
   }
 }
+const _lostBoxPosition = { x: 0, y: 0, z: 0 };
 const _extentScratch = { halfW: 11, halfH: 7 };
 
 /** Compare two sweep indices for box challenger ranking (pan-direction invariant). */
@@ -4143,6 +4152,7 @@ function _drawOverlay(frame) {
     _boxLayerIds.length = 0;
     _boxLayerIdxById.clear();
     _ensureSweepCapacity(objects.length);
+    _ensureBoxLayerBuffers(_layers.length);
 
     let sweepCount = 0;
     let incumbentCount = 0;
@@ -4355,7 +4365,6 @@ function _drawOverlay(frame) {
         layerIdx = _boxLayerIdxById.get(layerId);
         if (layerIdx === undefined) {
           layerIdx = _boxLayerIds.length;
-          _ensureBoxLayerBuffers(layerIdx + 1);
           _boxLayerIds[layerIdx] = layerId;
           _boxLayerIdxById.set(layerId, layerIdx);
           layerWeight = layerWeightFor(layerId, altitude);
@@ -4482,7 +4491,6 @@ function _drawOverlay(frame) {
     // 2. World-space hierarchical selection + physical bracket-rect clearance
     // (zero screen-grid seams on pan/twirl, monotonic zoom reveal, quota dead-band).
     const activeLayerCount = _boxLayerIds.length;
-    _ensureBoxLayerBuffers(activeLayerCount);
     for (let l = 0; l < activeLayerCount; l++) {
       _demandByLayer.set(_boxLayerIds[l], _boxLayerDemand[l]);
     }
@@ -5181,6 +5189,10 @@ function _drawOverlay(frame) {
     for (let i = 0; i < activeBoxes.length; i++) {
       const state = activeBoxes[i];
       if (!state.selected || state.selectedStamp === solveStamp) continue;
+      if (cameraTeleported && state.seenStamp !== _paintFrameStamp) {
+        _retireBoxState(state);
+        continue;
+      }
       state.fadeStartAlpha = _boxTemporalAlpha(state, now);
       state.selected = false;
       if (state.seenStamp !== _paintFrameStamp) {
@@ -5664,6 +5676,10 @@ function _drawOverlay(frame) {
     const px = state.lastX;
     const py = state.lastY;
     const pz = state.lastZ;
+    _lostBoxPosition.x = px;
+    _lostBoxPosition.y = py;
+    _lostBoxPosition.z = pz;
+    if (!occluder.isPointVisible(_lostBoxPosition)) continue;
     const clipW = vp3 * px + vp7 * py + vp11 * pz + vp15;
     if (clipW <= 0) continue;
     const invW = 1 / clipW;

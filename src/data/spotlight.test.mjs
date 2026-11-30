@@ -413,3 +413,25 @@ test('computeFlightInterestScore returns camera-independent integer in [0, 15]',
     2,
   );
 });
+
+test('a recognized ICAO designator matches the whole normalized aircraft type', () => {
+  const matches = buildSpotlightPredicate({ query: 'highlight c17 flights' });
+  assert.equal(matches('flights', { typeCode: ' C17 ' }), true);
+  assert.equal(
+    matches('flights', { typeCode: 'C172', callsign: 'C1721' }),
+    false,
+  );
+});
+
+test('aircraft class Spotlight uses the Flights categories and type classification', () => {
+  const regional = buildSpotlightPredicate({ aircraftClass: 'regional' });
+  assert.equal(regional('flights', { klass: 'regionaljet' }), true);
+  assert.equal(regional('flights', { aircraftClass: 'turboprop' }), true);
+  assert.equal(regional('flights', { klass: 'widebody' }), false);
+  const helicopters = buildSpotlightPredicate({ query: 'helicopters' });
+  assert.equal(helicopters('flights', { typeCode: 'EC35' }), true);
+  assert.equal(
+    helicopters('flights', { typeCode: 'EC35', klass: 'station' }),
+    false,
+  );
+});

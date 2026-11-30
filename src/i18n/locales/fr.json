@@ -4892,5 +4892,21 @@
   "{value} M": "{value} M",
   "{view} · {layers} off": "{view} · {layers} : désactivés",
   "{view} · {layers} on": "{view} · {layers} : activés",
-  "{view} · {on} on · {off} off": "{view} · {on} : activés · {off} : désactivés"
+  "{view} · {on} on · {off} off": "{view} · {on} : activés · {off} : désactivés",
+  "Flights spotlight": "Vols mis en évidence",
+  "{target} flights": "Vols · {target}",
+  "Military flights spotlight": "Vols militaires mis en évidence",
+  "{target} military flights": "Vols militaires · {target}",
+  "Vessels spotlight": "Navires mis en évidence",
+  "{target} vessels": "Navires · {target}",
+  "Satellites spotlight": "Satellites mis en évidence",
+  "{target} satellites": "Satellites · {target}",
+  "Earthquakes spotlight": "Séismes mis en évidence",
+  "{target} earthquakes": "Séismes · {target}",
+  "Fires spotlight": "Incendies mis en évidence",
+  "{target} fires": "Incendies · {target}",
+  "Contacts spotlight": "Contacts mis en évidence",
+  "{target} contacts": "Contacts · {target}",
+  "Heavy aircraft": "Avions lourds",
+  "Super-heavy aircraft": "Avions super-lourds"
 }

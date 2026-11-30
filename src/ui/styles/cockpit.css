@@ -711,12 +711,10 @@ html:not([lang='en']) .cockpit-roll-token.is-separator {
    Minimal variant, on a vessel bridge (which hides .hud-bottom-right), or on
    phone. */
 @media (min-width: 761px) {
-  /* The Cockpit's host comes before the Intel HUD's in the page, so the
-     condition looks ahead from it rather than hanging a :has() on body. */
-  body.cockpit-mode:not(.cockpit-bridge)
-    [data-gev-view='cockpit']:has(
-      ~ [data-gev-view='intel-hud']
-        #intel-hud.active:not([data-variant='minimal'])
+  /* `.hud-full-active` is a page-root class (src/ui/rail/rootClass.js). */
+  body.cockpit-mode:not(.cockpit-bridge):is(
+      .hud-full-active *,
+      #intel-hud.active:not([data-variant='minimal'])
     )
     #cockpit-hud:not([data-generic])
     .cockpit-position-readout {

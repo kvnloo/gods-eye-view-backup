@@ -983,7 +983,6 @@ async function runPlan(steps, current) {
                   callsignPrefix: step.callsignPrefixes[0],
                 }),
                 ...(step.query && { query: step.query }),
-                ...(step.label && { label: step.label }),
               });
         break;
     }
@@ -1302,7 +1301,7 @@ watch(
   <section id="gev-omnibar" ref="root" :class="{ 'has-results': showResults }" v-root-class="{ 'has-omnibar': true, 'omnibar-has-results': showResults, 'omnibar-focus-within': focusWithin }" :aria-label="t('Search')" @focusin="followFocus" @focusout="followFocus">
     <div v-if="spotlightState?.active" id="gev-spotlight-pill" class="omnibar-spotlight-pill" role="status" aria-live="polite">
       <span class="omnibar-spotlight-pill__dot" aria-hidden="true"></span>
-      <span class="omnibar-spotlight-pill__label">{{ spotlightState.label }}</span>
+      <span class="omnibar-spotlight-pill__label">{{ sayWords(spotlightState.labelWords, spotlightState.label) }}</span>
       <span v-if="Number.isFinite(spotlightState.matchCount)" class="omnibar-spotlight-pill__count">{{ spotlightState.matchCount }}</span>
       <UiCloseButton class="omnibar-spotlight-pill__clear" bare :label="t('Clear spotlight')" :title="t('Clear spotlight')" @click="onClearSpotlight" />
     </div>

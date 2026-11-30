@@ -20,7 +20,11 @@ import {
 import { resolveDeicticArgs } from './deixis.js';
 import { isStoriesOpen } from './realtimeInputPolicy.js';
 export { readLayerLifecycleSummary } from './layerSummary.js';
-import { msg } from '../i18n/index.js';
+import { msg, englishText } from '../i18n/marker.js';
+import {
+  AIRCRAFT_CATEGORY_LABELS,
+  AIRCRAFT_CLASS_LABELS,
+} from '../data/aircraftClass.js';
 import { useProviderSettingsStore } from '../ui/stores/providerSettings.js';
 import {
   findDataLayerRow,
@@ -7469,22 +7473,62 @@ function inferSpotlightAircraftClass(query) {
   return null;
 }
 
-function spotlightLayerNoun(layerKey) {
-  switch (layerKey) {
-    case 'flights':
-      return 'flights';
-    case 'military':
-      return 'military flights';
-    case 'ais-live-vessels':
-      return 'vessels';
-    case 'satellites':
-      return 'satellites';
-    case 'earthquakes':
-      return 'earthquakes';
-    case 'local-firms':
-      return 'fires';
+// Whole messages let each language place the target and inflect the layer noun.
+const SPOTLIGHT_LABELS = {
+  flights: [msg('Flights spotlight'), msg('{target} flights')],
+  military: [
+    msg('Military flights spotlight'),
+    msg('{target} military flights'),
+  ],
+  'ais-live-vessels': [msg('Vessels spotlight'), msg('{target} vessels')],
+  satellites: [msg('Satellites spotlight'), msg('{target} satellites')],
+  earthquakes: [msg('Earthquakes spotlight'), msg('{target} earthquakes')],
+  'local-firms': [msg('Fires spotlight'), msg('{target} fires')],
+};
+
+function generatedSpotlightLabel(layerKey, target, targetWords) {
+  const [title, template] = Object.hasOwn(SPOTLIGHT_LABELS, layerKey)
+    ? SPOTLIGHT_LABELS[layerKey]
+    : [msg('Contacts spotlight'), msg('{target} contacts')];
+  return target
+    ? {
+        label: englishText(template, { target }),
+        labelWords: {
+          text: template,
+          values: { target: targetWords || target },
+        },
+      }
+    : { label: title, labelWords: { text: title } };
+}
+
+function spotlightClassWords(value) {
+  const key = value.toLowerCase();
+  if (Object.hasOwn(AIRCRAFT_CLASS_LABELS, key))
+    return {
+      text: AIRCRAFT_CLASS_LABELS[key],
+      ...(key === 'unknown' && { context: 'aircraft class' }),
+    };
+  if (Object.hasOwn(AIRCRAFT_CATEGORY_LABELS, key))
+    return {
+      text: AIRCRAFT_CATEGORY_LABELS[key],
+      context: 'aircraft category',
+    };
+  switch (key) {
+    case 'heavy':
+      return { text: msg('Heavy aircraft') };
+    case 'super':
+      return { text: msg('Super-heavy aircraft') };
+    case 'heli':
+    case 'chopper':
+      return { text: AIRCRAFT_CLASS_LABELS.helicopter };
+    case 'fighter':
+      return { text: AIRCRAFT_CLASS_LABELS.fastjet };
+    case 'drone':
+      return { text: AIRCRAFT_CLASS_LABELS.uav };
+    case 'business jet':
+      return { text: AIRCRAFT_CLASS_LABELS.bizjet };
     default:
-      return 'contacts';
+      return null;
   }
 }
 
@@ -7541,18 +7585,25 @@ function applyAnalystSpotlight(dataManager, args, result) {
     ? resolveAirlineName(String(operatorFilter.value || '')) ||
       String(operatorFilter.value || '').trim()
     : null;
-  const label = operatorName
-    ? `${operatorName} ${spotlightLayerNoun(layerKey || 'flights')}`
-    : matchField && matchValue
-      ? `${matchValue} ${spotlightLayerNoun(layerKey)}`
-      : `${capitalizeLeading(spotlightLayerNoun(layerKey))} spotlight`;
+  const label = generatedSpotlightLabel(
+    operatorName ? layerKey || 'flights' : layerKey,
+    operatorName || matchValue,
+    matchField === 'aircraftClass' && matchValue && !operatorName
+      ? spotlightClassWords(matchValue)
+      : null,
+  );
 
   const spec = {
     layers,
     ...(layerKey ? { layerKey } : {}),
     filters,
   };
-  const predicate = buildSpotlightPredicate(spec);
+  // Geographic and follow-up queries have already selected their membership.
+  // Render those IDs until the next query; a field predicate alone loses scope.
+  const live =
+    !args.followUp &&
+    effectiveAnalystScopeKind(args, result.coverage) === 'anywhere';
+  const predicate = live ? buildSpotlightPredicate(spec) : null;
 
   const items = Array.isArray(result.items) ? [...result.items] : [];
   // When spotlighting flights by airline/operator, also fold in any live
@@ -7561,9 +7612,7 @@ function applyAnalystSpotlight(dataManager, args, result) {
   const hasAircraftLayer = layers.some(
     (id) => id === 'flights' || id === 'military',
   );
-  const scopeKind = String(args.scope?.kind || 'view').toLowerCase();
-  const unscopedOrView = scopeKind === 'anywhere' || scopeKind === 'view';
-  if (operatorFilter && hasAircraftLayer && unscopedOrView && predicate) {
+  if (operatorFilter && hasAircraftLayer && predicate) {
     const seen = new Set();
     for (const item of items) {
       const key = `${item.layerKey || layerKey || ''}:${item.icao24 || item.id}`;
@@ -7584,7 +7633,7 @@ function applyAnalystSpotlight(dataManager, args, result) {
   }
 
   return refreshSpotlightFromAnalystItems(items, {
-    label,
+    ...label,
     layerKey,
     matchField,
     matchValue,
@@ -7705,22 +7754,30 @@ function runSpotlightEntities(dataManager, args = {}) {
   const operatorDisplay = operator
     ? resolveAirlineName(operator) || capitalizeLeading(operator)
     : '';
-  const label =
-    explicitLabel ||
-    (operatorDisplay
-      ? `${operatorDisplay} ${spotlightLayerNoun(layerKey || 'flights')}`
-      : explicitPrefix
-        ? `${explicitPrefix} ${spotlightLayerNoun(layerKey || 'flights')}`
-        : aircraftClass
-          ? `${capitalizeLeading(aircraftClass)} ${spotlightLayerNoun(layerKey || 'flights')}`
-          : query
-            ? capitalizeLeading(query)
-            : matchValue
-              ? `${matchValue} ${spotlightLayerNoun(layerKey)}`
-              : 'Entity spotlight');
+  const target =
+    operatorDisplay || explicitPrefix || capitalizeLeading(aircraftClass);
+  const label = explicitLabel
+    ? { label: explicitLabel }
+    : target
+      ? generatedSpotlightLabel(
+          layerKey || 'flights',
+          target,
+          !operatorDisplay && !explicitPrefix && aircraftClass
+            ? spotlightClassWords(aircraftClass)
+            : null,
+        )
+      : query
+        ? { label: capitalizeLeading(query) }
+        : generatedSpotlightLabel(
+            layerKey,
+            matchValue,
+            matchField === 'aircraftClass' && matchValue
+              ? spotlightClassWords(matchValue)
+              : null,
+          );
 
   const state = refreshSpotlightFromAnalystItems(matchedItems, {
-    label,
+    ...label,
     layerKey,
     matchField,
     matchValue,

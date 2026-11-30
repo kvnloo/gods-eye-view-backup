@@ -512,6 +512,15 @@ html:not([lang='en']) #global-loading-detail {
   transform: translateX(-50%) translateY(0);
 }
 
+/* Search results open upward over the toast's spot: the toast steps aside
+   while they are shown. `.omnibar-has-results` is a page-root class
+   (src/ui/rail/rootClass.js). */
+body:is(.omnibar-has-results *, #gev-omnibar.has-results) #toast.visible {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 #toast {
   display: flex;
   align-items: center;

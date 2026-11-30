@@ -110,6 +110,27 @@ test('candidate text follows in-place enrichment without freezing identity or po
   assert.equal(first.sourceId, 'abc123');
 });
 
+test('a callout names a contact by callsign, registration, else type; a grounded hex-only contact keeps its box without a label', () => {
+  const f = fixture();
+  const read = () => f.queries.getDetectableObjects()[0];
+  f.info.callsign = '';
+  f.info.registration = '';
+  f.info.typeCode = 'B738';
+  assert.equal(read().id, 'B738');
+  assert.equal(read().skipLabel, false);
+  f.info.typeCode = null;
+  f.info.onGround = false;
+  assert.equal(read().id, 'abc123', 'airborne: the address, as before');
+  assert.equal(read().skipLabel, false);
+  f.info.onGround = true;
+  const grounded = read();
+  assert.ok(grounded, 'still detectable: its box draws');
+  assert.equal(grounded.skipLabel, true, 'no hex label on the apron');
+  f.info.callsign = 'UAL1';
+  assert.equal(read().id, 'UAL1');
+  assert.equal(read().skipLabel, false);
+});
+
 test('unchanged candidate text is normalized once across paints', (t) => {
   const f = fixture();
   const trim = String.prototype.trim;
@@ -148,7 +169,10 @@ test('candidate collection resolves models once and keeps handoffs live', (t) =>
   record.show = false;
   assert.deepEqual(f.queries.getDetectableObjects(), []);
   f.show(true);
-  assert.deepEqual({ ...f.queries.getDetectableObjects()[0].position }, f.drawn());
+  assert.deepEqual(
+    { ...f.queries.getDetectableObjects()[0].position },
+    f.drawn(),
+  );
   assert.equal(get.mock.callCount(), 6);
   record.show = true;
   assert.equal(f.parts.rendering._modelOwnsVisual('abc123'), true);

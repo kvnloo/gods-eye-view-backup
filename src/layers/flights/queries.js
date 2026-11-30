@@ -129,6 +129,24 @@ export function createQueries({
   }
 
   /**
+   * The map callout's text: callsign, registration, else the type code
+   * (`B738`). Null when only the bare ICAO address is known and the contact
+   * is on the ground: an apron full of hex codes says nothing, so its box
+   * stays and its label goes. Cards and tracking keep `_contactLabel`.
+   * @param {string} icao24
+   * @param {object|undefined} info
+   * @returns {string|null}
+   */
+  function _calloutLabel(icao24, info) {
+    const named =
+      _toCleanText(info?.callsign) ||
+      _toCleanText(info?.registration) ||
+      _toCleanText(info?.typeCode);
+    if (named) return named;
+    return info?.onGround ? null : icao24;
+  }
+
+  /**
    * Build a public descriptor for one aircraft using its best current position
    * (dead-reckoned when history exists, billboard position otherwise).
    * @param {string} icao24 - ICAO 24-bit transponder address.
@@ -642,15 +660,25 @@ export function createQueries({
       // Card text only — declutter/cohort identity is `object.sourceId` (icao24).
       const callsign = info?.callsign;
       const registration = info?.registration;
+      const typeCode = info?.typeCode;
+      const onGround = Boolean(info?.onGround);
       if (
         object.id === undefined ||
         object._labelCallsign !== callsign ||
-        object._labelRegistration !== registration
+        object._labelRegistration !== registration ||
+        object._labelTypeCode !== typeCode ||
+        object._labelOnGround !== onGround
       ) {
-        object.id = _contactLabel(icao24, info);
+        const label = _calloutLabel(icao24, info);
+        object.id = label ?? icao24;
+        object._labelUnnamed = label === null;
         object._labelCallsign = callsign;
         object._labelRegistration = registration;
+        object._labelTypeCode = typeCode;
+        object._labelOnGround = onGround;
       }
+      // A grounded contact known only by its address keeps its box, no label.
+      if (object._labelUnnamed) object.skipLabel = true;
       const operator = info?.airline || '';
       if (object.operator !== operator) object.operator = operator;
       const klass = info?.klass || '';
@@ -1297,6 +1325,7 @@ export function createQueries({
     _likelyLanded,
     _toCleanText,
     _contactLabel,
+    _calloutLabel,
     _describeFlight,
     _normalizeTrackedIcao,
     mapAnalystRecord,

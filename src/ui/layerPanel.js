@@ -268,6 +268,7 @@ export function presentLayerToggle(layer) {
 }
 
 const RECENT_IMAGERY_ID = 'recent-imagery';
+const GRAVITY_ID = 'gravity';
 /** Marks the scene time as moved among the dirty layer ids. */
 const TIME = Symbol('time');
 
@@ -509,6 +510,7 @@ export class LayerPanel {
     )
       this._refreshWeatherPanel();
     if (!only || only.has('news')) this._refreshNewsPanel();
+    if (!only || only.has(GRAVITY_ID)) this._refreshGravityPanel();
     if (!only || only.has(RECENT_IMAGERY_ID))
       this._recentImageryPanel?.update?.();
   }
@@ -623,12 +625,14 @@ export class LayerPanel {
         this._paint();
         this._refreshWeatherPanel();
         this._refreshNewsPanel();
+        this._refreshGravityPanel();
       }),
     );
     this._paint();
     this._removers.push(this.finder.onInputs(() => this._onFinderInputs()));
     this._refreshWeatherPanel();
     this._refreshNewsPanel();
+    this._refreshGravityPanel();
   }
 
   /**
@@ -924,10 +928,6 @@ export class LayerPanel {
   }
 
   _refreshWeatherPanel() {
-    const gravity = this.getAll().find(({ id }) => id === 'gravity');
-    this._gravityPanel?.update(
-      gravity?.enabled ? this._rowControlsFor('gravity')?.card || null : null,
-    );
     this._weatherPanel?.update(
       this.getAll()
         .filter(
@@ -946,6 +946,13 @@ export class LayerPanel {
     const layer = this.getAll().find(({ id }) => id === 'news');
     this._newsPanel?.update(
       layer?.enabled ? this._rowControlsFor(layer.id)?.feed || null : null,
+    );
+  }
+
+  _refreshGravityPanel() {
+    const layer = this.getAll().find(({ id }) => id === GRAVITY_ID);
+    this._gravityPanel?.update(
+      layer?.enabled ? this._rowControlsFor(layer.id)?.card || null : null,
     );
   }
 

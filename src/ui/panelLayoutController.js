@@ -19,6 +19,7 @@ const SHARED_STACK_OBSTACLES = [
   '#intel-hud .hud-bottom-bar',
   '#intel-hud .hud-left-edge',
   '#intel-hud .hud-right-edge',
+  '#cockpit-subject-card',
   '#cockpit-context',
   '#cesium-credits .cesium-credit-logoContainer',
   '#cesium-credits .cesium-credit-textContainer',

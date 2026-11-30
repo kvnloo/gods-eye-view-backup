@@ -21,7 +21,10 @@ import {
 } from '../navigationPolicy.js';
 import { normalizeRadioCountryInput } from '../data/radioCountry.js';
 import { TR3B_CLASS } from '../data/tr3bRegistry.js';
-import { CONTEXT_MISSIONS_EVENT, CONTEXT_NEARBY_EVENT } from '../ui/contextEvents.js';
+import {
+  CONTEXT_MISSIONS_EVENT,
+  CONTEXT_NEARBY_EVENT,
+} from '../ui/contextEvents.js';
 import {
   controlCctv,
   controlRadio as runControlRadio,
@@ -59,6 +62,12 @@ import { bindFakeCesiumCamera } from '../testSupport/fakeCameraPort.mjs';
 import { fakeSceneQuery } from '../testSupport/fakeCesiumScene.mjs';
 import { bindRenderer, cameraOf } from '../render/rendererOf.js';
 import { entityFollowTarget, isFollowing } from '../data/followed.js';
+import {
+  clearSpotlight,
+  getSpotlightState,
+  isSpotlightActive,
+  isSpotlightMatch,
+} from '../data/spotlight.js';
 import { installPlacePick } from '../ui/placePick.js';
 import { _setAirportsFetchForTest } from '../data/airports.js';
 import {
@@ -1804,10 +1813,9 @@ test('successful voice overhead framing stamps and releases the old owner before
   const position = viewer.camera.positionWC;
   viewer.camera.pickEllipsoid = () => position;
   const flights = { getNearby: () => [{ id: 'abc123', position }] };
-  const dataManager = fakeVoiceManager(
-    [['flights', { module: flights }]],
-    { isEnabled: (id) => id === 'flights' },
-  );
+  const dataManager = fakeVoiceManager([['flights', { module: flights }]], {
+    isEnabled: (id) => id === 'flights',
+  });
   const runner = createGevActionRunner({ viewer, styleManager, dataManager });
   const result = await runner('frame_overhead', { target: 'flights' });
   assert.equal(result.ok, true);
@@ -1841,10 +1849,9 @@ test('tracked aircraft yields to strongest-fire and vessel voice flights before 
             },
           };
     const layerId = kind === 'fire' ? 'local-firms' : 'ais-live-vessels';
-    const dataManager = fakeVoiceManager(
-      [[layerId, { module }]],
-      { isEnabled: (id) => id === layerId },
-    );
+    const dataManager = fakeVoiceManager([[layerId, { module }]], {
+      isEnabled: (id) => id === layerId,
+    });
     const runner = createGevActionRunner({ viewer, styleManager, dataManager });
     const result = await runner('track_entity', {
       query: kind === 'fire' ? 'strongest fire' : 'Test vessel',
@@ -1879,10 +1886,9 @@ test('track_entity on a vessel follows it through its layer instead of flying to
       return true;
     },
   };
-  const dataManager = fakeVoiceManager(
-    [['ais-live-vessels', { module }]],
-    { isEnabled: (id) => id === 'ais-live-vessels' },
-  );
+  const dataManager = fakeVoiceManager([['ais-live-vessels', { module }]], {
+    isEnabled: (id) => id === 'ais-live-vessels',
+  });
   const runner = createGevActionRunner({ viewer, styleManager, dataManager });
   const result = await runner('track_entity', {
     query: 'Test vessel',
@@ -2929,10 +2935,9 @@ test('control_cockpit delegates selected-flight adoption to the canonical cockpi
   const contextStore = getContextStore();
   contextStore.selectedEntityId = record?.id || null;
   contextStore.selectedAt = Date.now();
-  const dataManager = fakeVoiceManager(
-    [['flights', { module: flights }]],
-    { isEnabled: (layerId) => layerId === 'flights' },
-  );
+  const dataManager = fakeVoiceManager([['flights', { module: flights }]], {
+    isEnabled: (layerId) => layerId === 'flights',
+  });
   const runner = createGevActionRunner({ viewer, styleManager, dataManager });
 
   const result = await runner('control_cockpit', { action: 'enter' });
@@ -3227,20 +3232,34 @@ test("a request for the CCTV panel or camera settings shows Context's Camera set
   const runner = createGevActionRunner({
     viewer,
     styleManager,
-    dataManager: { isEnabled: (id) => id === 'cctv', layers: new Map(), getAll: () => [] },
+    dataManager: {
+      isEnabled: (id) => id === 'cctv',
+      layers: new Map(),
+      getAll: () => [],
+    },
   });
   const cards = useEntityCardStore(applicationPinia());
   const aircraft = { id: 'flight-a', name: 'Flight A', lat: 30, lon: -97 };
   cards.select({ layerId: 'flights', id: aircraft.id, record: aircraft });
-  const settings = await runner('set_panel_open', { panelId: 'camera-settings', open: true });
+  const settings = await runner('set_panel_open', {
+    panelId: 'camera-settings',
+    open: true,
+  });
   assert.equal(cards.card?.key, 'flights:flight-a');
   assert.equal(settings.ok, false);
   assert.match(settings.error, /No camera card is open/);
   assert.deepEqual(order, []);
-  const list = await runner('set_panel_open', { panelId: 'cctv-panel', open: true });
+  const list = await runner('set_panel_open', {
+    panelId: 'cctv-panel',
+    open: true,
+  });
   assert.equal(list.ok, true);
   assert.deepEqual(order, ['panel:global-context-panel:open']);
-  assert.deepEqual(events, [], 'without a selected camera, the request shows Inspect');
+  assert.deepEqual(
+    events,
+    [],
+    'without a selected camera, the request shows Inspect',
+  );
   const record = { id: 'cam-a', name: 'Camera A', lat: 30.26, lon: -97.74 };
   const cameras = {
     layers: new Map([
@@ -3269,7 +3288,11 @@ test("a request for the CCTV panel or camera settings shows Context's Camera set
   });
   await runner('set_panel_open', { panelId: 'cctv-panel', open: false });
   globalThis.document?.removeEventListener?.(CAMERA_SETTINGS_EVENT, onSettings);
-  assert.deepEqual(events, ['camera-settings', 'camera-settings', 'camera-settings']);
+  assert.deepEqual(events, [
+    'camera-settings',
+    'camera-settings',
+    'camera-settings',
+  ]);
   cards.clear();
   cards.connect(null);
 
@@ -4984,14 +5007,19 @@ let awarenessInstance = null;
 /** One Contacts layer bound to the catalog singletons, built on first use. */
 async function awarenessLayer() {
   if (awarenessInstance) return awarenessInstance;
-  const [{ createApplicationAwareness }, flights, military, vessels, installations] =
-    await Promise.all([
-      import('../app/layers/militaryAwareness.js'),
-      import('../data/flights.js'),
-      import('../data/militaryFlights.js'),
-      import('../data/aisLiveVessels.js'),
-      import('../data/militaryInstallations.js'),
-    ]);
+  const [
+    { createApplicationAwareness },
+    flights,
+    military,
+    vessels,
+    installations,
+  ] = await Promise.all([
+    import('../app/layers/militaryAwareness.js'),
+    import('../data/flights.js'),
+    import('../data/militaryFlights.js'),
+    import('../data/aisLiveVessels.js'),
+    import('../data/militaryInstallations.js'),
+  ]);
   awarenessInstance = createApplicationAwareness({
     flights: flights.default,
     military: military.default,
@@ -5375,17 +5403,24 @@ test('voice Radio keeps a station search local when the local receiver is select
   const { calls, dataManager } = radioSelectionHarness();
   const radio = dataManager.layers.get('radio').module;
   const geocoded = [];
-  const placeSearch = { geocode: async (query) => {
-    geocoded.push(query);
-    return { place: null };
-  } };
+  const placeSearch = {
+    geocode: async (query) => {
+      geocoded.push(query);
+      return { place: null };
+    },
+  };
   for (const enabled of [true, false]) {
     await dataManager.setEnabled('radio', enabled);
     radio.getUIState = () => ({ source: 'local', localReceiver: enabled });
-    const result = await controlRadio({}, dataManager, {
-      action: enabled ? 'select' : 'play',
-      locationQuery: 'Test village',
-    }, { placeSearch });
+    const result = await controlRadio(
+      {},
+      dataManager,
+      {
+        action: enabled ? 'select' : 'play',
+        locationQuery: 'Test village',
+      },
+      { placeSearch },
+    );
     assert.equal(result.ok, false);
     assert.match(result.error, /Internet stations/);
     assert.equal(dataManager.isEnabled('radio'), enabled);
@@ -6353,10 +6388,9 @@ test('different OSM siblings from one response do not race the server slot or me
   const runner = createGevActionRunner({
     viewer,
     styleManager: {},
-    dataManager: fakeVoiceManager(
-      [['osm-places', { module: osmLayer }]],
-      { isEnabled: (id) => id === 'osm-places' },
-    ),
+    dataManager: fakeVoiceManager([['osm-places', { module: osmLayer }]], {
+      isEnabled: (id) => id === 'osm-places',
+    }),
     areaOptions: {
       findRegion: async () => null,
       findAdminCandidates: async () => [
@@ -6430,10 +6464,9 @@ test('an analyst follow-up on OSM places keeps the area they were found in', asy
   const runner = createGevActionRunner({
     viewer,
     styleManager: {},
-    dataManager: fakeVoiceManager(
-      [['osm-places', { module: osmLayer }]],
-      { isEnabled: (id) => id === 'osm-places' },
-    ),
+    dataManager: fakeVoiceManager([['osm-places', { module: osmLayer }]], {
+      isEnabled: (id) => id === 'osm-places',
+    }),
     areaOptions: {
       findRegion: async () => null,
       findAdminCandidates: async () => [
@@ -7244,7 +7277,10 @@ test('a docked address lookup only geocodes when the provider can open on the ac
 
   const revoked = create('photoreal');
   revoked.layer.dockedPhotoAdmission = () => () => false;
-  assert.equal((await revoked.runner('show_street_level', args)).cancelled, true);
+  assert.equal(
+    (await revoked.runner('show_street_level', args)).cancelled,
+    true,
+  );
   assert.equal(geocode.mock.callCount(), 0);
 
   const supported = create('photoreal');
@@ -7256,13 +7292,22 @@ test('a docked address lookup only geocodes when the provider can open on the ac
 test('closing a dock during an address geocode withdraws the lookup', async () => {
   let admitted = true;
   const fixture = createStreetLevelHarness({
-    activeStack: 'photoreal', enabled: true, photoOpen: true, docked: true,
+    activeStack: 'photoreal',
+    enabled: true,
+    photoOpen: true,
+    docked: true,
     placeSearch: {
-      async geocode() { admitted = false; return { place: null }; },
+      async geocode() {
+        admitted = false;
+        return { place: null };
+      },
     },
   });
   fixture.layer.dockedPhotoAdmission = () => () => admitted;
-  const result = await fixture.runner('show_street_level', { query: 'Example Park Road', provider: 'google' });
+  const result = await fixture.runner('show_street_level', {
+    query: 'Example Park Road',
+    provider: 'google',
+  });
   assert.equal(result.cancelled, true);
   assert.deepEqual(fixture.lookups, []);
 });
@@ -8518,7 +8563,10 @@ test('set_panel_open for the Weather and Recent Imagery panels opens their list 
         open: true,
       });
       assert.equal(refused.ok, false, panel);
-      assert.match(refused.say, /^(No weather layer is on|Recent Imagery is off)/);
+      assert.match(
+        refused.say,
+        /^(No weather layer is on|Recent Imagery is off)/,
+      );
       assert.deepEqual(calls, [], 'no layer is switched on for it');
       setContextListPresence(list, { count: 3 });
       const opened = await runner('set_panel_open', {
@@ -9767,7 +9815,11 @@ test('voice pause reaches a station kept playing with Radio off; volume reaches 
   assert.equal(volume.ok, true);
   assert.deepEqual(volumes, [0.3]);
   const resume = await controlRadio({}, dataManager, { action: 'resume' });
-  assert.equal(resume.radioPlaybackRequested, true, 'a retained stream needs no directory');
+  assert.equal(
+    resume.radioPlaybackRequested,
+    true,
+    'a retained stream needs no directory',
+  );
   assert.equal(enableCalls, 0, 'Radio stays off');
 });
 
@@ -10119,7 +10171,11 @@ test('an air-quality count while OpenAQ is still finding stations is a floor nam
   }));
   const { runner } = manifestRunner({
     'air-quality': {
-      getStats: () => ({ count: rows.length, lastUpdate: Date.now(), discovery }),
+      getStats: () => ({
+        count: rows.length,
+        lastUpdate: Date.now(),
+        discovery,
+      }),
       getAnalystRecords: () => rows,
     },
   });
@@ -10289,7 +10345,8 @@ test('a voice airport pick cannot fly back after newer navigation during its loo
             .ok,
           true,
         );
-      } else if (takeover === 'manual wheel zoom') canvasListeners.get('wheel')();
+      } else if (takeover === 'manual wheel zoom')
+        canvasListeners.get('wheel')();
       else panelSearch();
       release();
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -10656,7 +10713,6 @@ test('fly_to_location flies a picked airport at its kind range; typed coordinate
   assert.equal(typed.flights[0].offset.range, 250);
 });
 
-
 test('numbered fire context uses the card anchor', async () => {
   globalThis.window = globalThis.window || {
     clearTimeout,
@@ -10709,7 +10765,11 @@ test('numbered fire context uses the card anchor', async () => {
 });
 
 test('numbered FIRMS detection after re-index', async () => {
-  globalThis.window = globalThis.window || { clearTimeout, setTimeout, requestIdleCallback: null };
+  globalThis.window = globalThis.window || {
+    clearTimeout,
+    setTimeout,
+    requestIdleCallback: null,
+  };
   const { viewer, styleManager } = createVoiceNavigationHarness();
   const referents = createReferentRegistry();
   let rows = [{ id: 'FIRE-00000', lat: 36, lon: -118, frp: 5 }];
@@ -10718,19 +10778,35 @@ test('numbered FIRMS detection after re-index', async () => {
     getAnalystRecords: () => rows,
   };
   const runner = createActionRunner({
-    viewer, styleManager,
+    viewer,
+    styleManager,
     dataManager: {
       layers: new Map([['local-firms', { module }]]),
       isEnabled: () => true,
-      getAll: () => [{ id: 'local-firms', name: 'Fires', enabled: true, stats: module.getStats() }],
+      getAll: () => [
+        {
+          id: 'local-firms',
+          name: 'Fires',
+          enabled: true,
+          stats: module.getStats(),
+        },
+      ],
     },
     deixis: { referents },
   });
-  const listed = await runner('analyst_query', { layers: ['local-firms'], scope: { kind: 'anywhere' }, limit: 1 });
+  const listed = await runner('analyst_query', {
+    layers: ['local-firms'],
+    scope: { kind: 'anywhere' },
+    limit: 1,
+  });
   assert.equal(listed.items[0].lon, -118);
   rows = [{ id: 'FIRE-00000', lat: 30, lon: -99, frp: 50 }];
   const ctx = await runner('get_entity_context', { referent: 1 });
-  assert.equal(ctx.scene.basemap.target.longitude, -118, 'the place lookup describes the listed detection');
+  assert.equal(
+    ctx.scene.basemap.target.longitude,
+    -118,
+    'the place lookup describes the listed detection',
+  );
 });
 
 test('post-processing strengths sent as null or empty count as not given', async () => {
@@ -10771,11 +10847,18 @@ test('a globe rotation in the same reply as a fly-to waits for the flight to lan
     styleManager,
     dataManager: fakeVoiceManager(),
   });
-  assert.equal((await runner('fly_to_location', { locationId: 'austin' })).ok, true);
+  assert.equal(
+    (await runner('fly_to_location', { locationId: 'austin' })).ok,
+    true,
+  );
   const rotation = runner('move_camera', { motion: 'rotate_globe' });
   const rotationDone = settledYet(rotation);
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(rotationDone(), false, 'the rotation must wait while the camera flies');
+  assert.equal(
+    rotationDone(),
+    false,
+    'the rotation must wait while the camera flies',
+  );
   assert.equal(
     order.slice(order.indexOf('fly')).includes('cancel'),
     false,
@@ -10785,4 +10868,153 @@ test('a globe rotation in the same reply as a fly-to waits for the flight to lan
   flights[0].complete();
   await rotation;
   assert.equal(rotationDone(), true);
+});
+
+test('spotlight_entities and clear_spotlight match enriched and un-enriched live flights immediately', async () => {
+  clearSpotlight();
+  try {
+    const flightRows = [
+      {
+        id: 'DAL101',
+        icao24: 'a00001',
+        callsign: 'DAL101',
+        operator: 'Delta Air Lines',
+        aircraftClass: 'airliner',
+        lat: 30.2,
+        lon: -97.7,
+        altitudeM: 10500,
+      },
+      {
+        // Un-enriched ADS-B record: operator is null, only DAL callsign is known
+        id: 'DAL202',
+        icao24: 'a00002',
+        callsign: 'DAL202',
+        operator: null,
+        aircraftClass: 'widebody',
+        lat: 30.3,
+        lon: -97.8,
+        altitudeM: 11200,
+      },
+      {
+        id: 'UAL303',
+        icao24: 'a00003',
+        callsign: 'UAL303',
+        operator: 'United Airlines',
+        aircraftClass: 'widebody',
+        lat: 30.4,
+        lon: -97.9,
+        altitudeM: 11000,
+      },
+    ];
+    const { viewer, styleManager } = createVoiceNavigationHarness();
+    const runner = createActionRunner({
+      viewer,
+      styleManager,
+      dataManager: {
+        layers: new Map([
+          [
+            'flights',
+            {
+              module: {
+                getStats: () => ({
+                  count: flightRows.length,
+                  lastUpdate: Date.now(),
+                }),
+                getAnalystRecords: () => flightRows,
+              },
+            },
+          ],
+        ]),
+        isEnabled: (id) => id === 'flights',
+        getAll: () => [
+          {
+            id: 'flights',
+            name: 'Flights',
+            enabled: true,
+            stats: { count: flightRows.length, lastUpdate: Date.now() },
+          },
+        ],
+      },
+    });
+
+    // Structured operator spotlight matches BOTH enriched and un-enriched DAL flights
+    const res = await runner('spotlight_entities', {
+      layer: 'flights',
+      operator: 'Delta',
+    });
+    assert.equal(res.ok, true);
+    assert.equal(res.matchedCount, 2);
+    assert.equal(res.label, 'Delta flights');
+    assert.deepEqual(res.callsignPrefixes, ['DAL']);
+    assert.equal(isSpotlightActive(), true);
+    assert.equal(isSpotlightMatch('flights', 'a00001'), true);
+    assert.equal(isSpotlightMatch('flights', 'a00002'), true);
+    assert.equal(isSpotlightMatch('flights', 'a00003'), false);
+    // Newly ingested un-enriched DAL plane matches immediately via compiled predicate
+    assert.equal(
+      isSpotlightMatch('flights', 'a99999', {
+        callsign: 'DAL888',
+        airline: null,
+      }),
+      true,
+    );
+    assert.equal(
+      isSpotlightMatch('flights', 'a99998', {
+        callsign: 'SWA12',
+        airline: null,
+      }),
+      false,
+    );
+
+    // Natural-language query spotlight ("United flights")
+    const united = await runner('spotlight_entities', {
+      query: 'United flights',
+    });
+    assert.equal(united.ok, true);
+    assert.equal(united.matchedCount, 1);
+    assert.equal(united.label, 'United flights');
+    assert.equal(isSpotlightMatch('flights', 'a00003'), true);
+    assert.equal(isSpotlightMatch('flights', 'a00001'), false);
+
+    // Clear spotlight restores full emphasis
+    const cleared = await runner('clear_spotlight', {});
+    assert.equal(cleared.ok, true);
+    assert.equal(cleared.cleared, true);
+    assert.equal(cleared.previousLabel, 'United flights');
+    assert.equal(isSpotlightActive(), false);
+    assert.equal(getSpotlightState().matchCount, 0);
+
+    // analyst_query with spotlight: true populates spotlight AND adds live airline-prefix fallback
+    const aq = await runner('analyst_query', {
+      layers: ['flights'],
+      scope: { kind: 'anywhere' },
+      filters: [{ field: 'operator', op: 'contains', value: 'Delta' }],
+      spotlight: true,
+    });
+    assert.equal(aq.ok, true);
+    assert.equal(isSpotlightActive(), true);
+    assert.equal(aq.spotlight.active, true);
+    assert.equal(aq.spotlight.label, 'Delta flights');
+    assert.equal(isSpotlightMatch('flights', 'a00001'), true);
+    assert.equal(isSpotlightMatch('flights', 'a00002'), true);
+    assert.equal(
+      isSpotlightMatch('flights', 'a77777', {
+        callsign: 'DAL555',
+        airline: null,
+      }),
+      true,
+    );
+    assert.equal(isSpotlightMatch('flights', 'a00003'), false);
+
+    // analyst_query without spotlight does NOT alter spotlight after clear
+    clearSpotlight();
+    const aqNoSpot = await runner('analyst_query', {
+      layers: ['flights'],
+      scope: { kind: 'anywhere' },
+    });
+    assert.equal(aqNoSpot.ok, true);
+    assert.equal(isSpotlightActive(), false);
+  } finally {
+    clearSpotlight();
+  }
 });

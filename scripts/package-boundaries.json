@@ -462,7 +462,14 @@
       "src/ui/layerPanel/rowPanelPlacement.js",
       "src/cockpitMath.js",
       "src/ui/panelRailGeometry.js",
-      "src/maps/labelNames.js"
+      "src/maps/labelNames.js",
+      "src/data/detectionPolicy.js",
+      "src/ui/views/panels/CockpitSubjectCard.vue",
+      "src/data/layerOfferable.js",
+      "src/ui/kit/UiSwitch.vue",
+      "src/ui/stores/smartLayers.js",
+      "src/ui/views/panels/SmartLayersSwitch.vue",
+      "src/data/spotlight.js"
     ],
     "external": ["vue", "pinia", "vue-i18n", "pbf", "@mapbox/vector-tile"]
   },
@@ -1499,7 +1506,11 @@
       "src/layers/satellites/tiangongMounts.js",
       "src/data/viewSheet.js",
       "src/data/spriteOrder.js",
-      "src/reducedMotion.js"
+      "src/reducedMotion.js",
+      "src/cockpitNearby.js",
+      "src/ui/cockpitNearby.js",
+      "src/data/militaryAwarenessEngine.js",
+      "src/data/aircraftClass.js"
     ],
     "external": ["cesium", "kdbush"]
   },
@@ -1976,7 +1987,9 @@
       "src/browserStorage.js",
       "src/data/approxDistance.js",
       "src/reducedMotion.js",
-      "src/data/units.js"
+      "src/data/units.js",
+      "src/cockpitNearby.js",
+      "src/ui/cockpitNearby.js"
     ],
     "external": [
       "cesium",
@@ -2987,7 +3000,8 @@
       "src/time/worldClock.js",
       "src/data/trackingClickGesture.js",
       "src/overlays/worldOverlayTokens.js",
-      "src/data/fnv1a.js"
+      "src/data/fnv1a.js",
+      "src/queries/heights.js"
     ],
     "external": ["cesium"]
   },
@@ -3721,7 +3735,8 @@
       "src/render/occlusion/depthProbe.js",
       "src/data/detectionOcclusion.js",
       "src/data/viewSheet.js",
-      "src/data/spriteOrder.js"
+      "src/data/spriteOrder.js",
+      "src/data/detectionCohort.js"
     ],
     "external": ["cesium", "pbf", "@mapbox/vector-tile", "kdbush"]
   },
@@ -3786,7 +3801,8 @@
       "src/data/transitMovement.js",
       "src/data/contactPlayback.js",
       "src/data/approxDistance.js",
-      "src/data/headingDegrees.js"
+      "src/data/headingDegrees.js",
+      "src/data/detectionCohort.js"
     ],
     "external": ["cesium"]
   },
@@ -3927,7 +3943,8 @@
       "src/data/fnv1a.js",
       "src/data/spriteOrder.js",
       "src/browserStorage.js",
-      "src/data/cctvCalibrationWords.js"
+      "src/data/cctvCalibrationWords.js",
+      "src/data/detectionCohort.js"
     ],
     "external": ["hls.js", "cesium", "pbf", "@mapbox/vector-tile", "kdbush"]
   },
@@ -4170,7 +4187,8 @@
       "src/data/detectionOcclusion.js",
       "src/data/viewSheet.js",
       "src/data/unavailableRetry.js",
-      "src/data/spriteOrder.js"
+      "src/data/spriteOrder.js",
+      "src/data/detectionCohort.js"
     ],
     "external": ["cesium", "@mapbox/vector-tile", "pbf", "kdbush"]
   },
@@ -6156,7 +6174,19 @@
       "src/data/satelliteViews.json",
       "src/layers/satellites/viewSprites.js",
       "src/data/vesselViews.js",
-      "src/data/vesselViews.json"
+      "src/data/vesselViews.json",
+      "src/cockpitNearby.js",
+      "src/ui/cockpitNearby.js",
+      "src/app/smartLayersPause.js",
+      "src/data/layerOfferable.js",
+      "src/smartLayers/preference.js",
+      "src/smartLayers/coverage.js",
+      "src/smartLayers/policy.js",
+      "src/smartLayers/controller.js",
+      "src/ui/stores/smartLayers.js",
+      "src/ui/smartLayersPresenter.js",
+      "src/data/spotlight.js",
+      "src/data/worldHierarchy.js"
     ],
     "external": [
       "hls.js",
@@ -7068,7 +7098,9 @@
       "src/data/missionsByTime.js",
       "src/layers/streetLevel/photos.js",
       "src/ui/contextEvents.js",
-      "src/ui/hazardSources.js"
+      "src/ui/hazardSources.js",
+      "src/data/spotlight.js",
+      "src/data/worldHierarchy.js"
     ],
     "external": [
       "hls.js",
@@ -9064,7 +9096,8 @@
       "src/keySetupCore.mjs",
       "src/localRequestGate.mjs",
       "src/ui/unitLabels.js",
-      "src/render/viewCentre.js"
+      "src/render/viewCentre.js",
+      "src/data/detectionCohort.js"
     ],
     "external": ["cesium"]
   },

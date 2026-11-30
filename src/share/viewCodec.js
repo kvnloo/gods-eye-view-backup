@@ -613,6 +613,27 @@ function normalizeStyleParams(style, values) {
  * that pins this table fails: freeze the old values here then, rather than
  * letting old links change meaning.
  */
+/**
+ * Format v1's frozen shader-parameter meanings for the styles whose presets
+ * have since been retuned (CRT, NVG, FLIR): a link that omits a parameter
+ * means these values, whatever the preset now starts at.
+ */
+const V1_STYLE_PARAM_DEFAULTS = Object.freeze({
+  retro: Object.freeze({ pixelation: 1.0, distortion: 0, instability: 0.42 }),
+  surveillance: Object.freeze({
+    gain: 0.18,
+    bloom: 0.22,
+    scanlineStr: 0.96,
+    pixelation: 1.0,
+  }),
+  thermal: Object.freeze({
+    sensitivity: 0.85,
+    bloom: 0.2,
+    mode: 0.33,
+    pixelation: 1.0,
+  }),
+});
+
 export const SHARE_VIEW_STYLE_DEFAULTS = Object.freeze(
   Object.fromEntries(
     VIEW_STYLES.map((style) => {
@@ -626,6 +647,7 @@ export const SHARE_VIEW_STYLE_DEFAULTS = Object.freeze(
       const params = {};
       for (const spec of SHARE_VIEW_STYLE_PARAMS[style] ?? []) {
         const value =
+          V1_STYLE_PARAM_DEFAULTS[style]?.[spec.key] ??
           preset.styleParams?.[style]?.[spec.key] ??
           STYLES[style]?.uniforms?.[spec.key]?.default;
         if (finite(value)) params[spec.key] = value;
@@ -641,9 +663,10 @@ export const SHARE_VIEW_STYLE_DEFAULTS = Object.freeze(
           hudVisible: preset.hudVisible ?? g.hudVisible,
           detectionMode: detection.enabled ? detection.profile : 'OFF',
           detectionDensity: detection.densityPct,
-          detectionAllocation: normalizeAllocationStrategy(
-            g.detectionAllocation,
-          ),
+          // Frozen historical style default: compact share links authored
+          // before the first-run default moved to WEIGHTED omitted `da`
+          // expecting ELASTIC.
+          detectionAllocation: 'ELASTIC',
           detectionFadePct: g.detectionFadePct,
           detectionOutsideOpacityPct: g.detectionOutsideOpacityPct,
           // Leaving Normal switches the ring off (VisualSettings.setStyle).

@@ -82,7 +82,9 @@ test('the complete Realtime tool payload pins the manifest-generated layer relea
     // control_time (the world timeline) and filter_flights (the Flights
     // layer's categories, airlines and types) add two tools.
     // move_camera says a globe rotation from close in zooms out first.
-    '0dec5163c61f131c0b9f733d0847959467bd236b7400be1db45c20f8e7fc911a',
+    // Semantic spotlight adds spotlight_entities, clear_spotlight and
+    // analyst_query.spotlight.
+    'd9dddcc637cbee5beaf60ba478a17c4b34c2548df0db398f257caca3870461a0',
   );
 });
 
@@ -183,12 +185,15 @@ test('all legacy action arguments are byte-identical after removing the delibera
         'open_stories',
         'control_time',
         'filter_flights',
+        'spotlight_entities',
+        'clear_spotlight',
       ].includes(tool.name),
   );
   // Layer enums are generated from the voice layer manifest and pinned by
   // layerManifest.test.mjs; the two shipped right-rail panels are additive.
   const property = (name) =>
     legacy.find((tool) => tool.name === name).parameters.properties;
+  delete property('analyst_query').spotlight;
   delete property('control_cockpit').voicePanel;
   delete property('set_layer_visibility').layerId.enum;
   delete property('show_data_layers_menu').layerId.enum;
@@ -405,4 +410,45 @@ test('set_panel_open accepts the Space Missions panel', () => {
     validateArgs(schema, { panelId: 'space-missions', open: true }).length > 0,
     'the Context mode name is not a panel id',
   );
+});
+
+test('semantic spotlight schemas validate spotlight_entities, clear_spotlight, and analyst_query.spotlight', () => {
+  const analyst = GEV_ACTION_SCHEMAS.find(
+    (tool) => tool.name === 'analyst_query',
+  ).parameters;
+  assert.deepEqual(
+    validateArgs(analyst, {
+      layers: ['flights'],
+      spotlight: true,
+    }),
+    [],
+  );
+  assert.ok(
+    validateArgs(analyst, { layers: ['flights'], spotlight: 'yes' }).length > 0,
+  );
+
+  const spotlight = GEV_ACTION_SCHEMAS.find(
+    (tool) => tool.name === 'spotlight_entities',
+  ).parameters;
+  assert.deepEqual(
+    validateArgs(spotlight, { layer: 'flights', operator: 'Delta' }),
+    [],
+  );
+  assert.deepEqual(
+    validateArgs(spotlight, {
+      query: 'Delta flights',
+      callsignPrefix: 'DAL',
+      aircraftClass: 'widebody',
+      label: 'Delta flights',
+      filters: [{ field: 'altitudeM', op: 'gt', value: 9000 }],
+    }),
+    [],
+  );
+  assert.ok(validateArgs(spotlight, { unknownField: 1 }).length > 0);
+
+  const clear = GEV_ACTION_SCHEMAS.find(
+    (tool) => tool.name === 'clear_spotlight',
+  ).parameters;
+  assert.deepEqual(validateArgs(clear, {}), []);
+  assert.ok(validateArgs(clear, { layer: 'flights' }).length > 0);
 });

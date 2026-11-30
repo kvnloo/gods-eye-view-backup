@@ -38,6 +38,8 @@ import {
 import {
   destroyDetection,
   initDetection,
+  registerDetectionLayers,
+  markDetectionSourcesChanged,
   cycleMode as cycleDetectionMode,
   getDetectionDiagnostics as readDetectionDiagnostics,
   getDetectionTuning,
@@ -108,6 +110,8 @@ export class StyleManager extends ApplicationShell {
         activateWorldOverlayAction,
         destroyDetection,
         initDetection,
+        registerDetectionLayers,
+        markDetectionSourcesChanged,
         cycleDetectionMode,
         readDetectionDiagnostics,
         getDetectionTuning,

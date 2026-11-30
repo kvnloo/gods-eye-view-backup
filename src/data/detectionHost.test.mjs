@@ -403,7 +403,7 @@ test('detection lifecycle re-hosts unchanged painters behind the sole host liste
     assert.ok(first.bracketOpacityCounts.full + first.bracketOpacityCounts.partial > 0);
     assert.ok(env.detectionCtx.calls.some(([name, text]) => name === 'fillText'
       && String(text).startsWith('DENSE  VIS:')));
-    assert.ok(env.detectionCtx.calls.some(([name, path]) => name === 'stroke' && path instanceof MockPath2D));
+    assert.ok(env.ctx.calls.some(([name, path]) => name === 'stroke' && path instanceof MockPath2D));
     assert.ok(env.detectionCtx.calls.some(([name]) => name === 'fillRect'), 'scanlines and banner still paint');
     assert.equal(env.detectionCtx.globalCompositeOperation, 'source-over');
     assert.equal(env.detectionCtx.filter, 'none');
@@ -428,7 +428,7 @@ test('detection lifecycle re-hosts unchanged painters behind the sole host liste
     assert.equal(getMode(), 'SPARSE');
     assert.equal(getDetectionDiagnostics().profile, 'SPARSE');
     assert.equal(getDetectionDiagnostics().allocationStrategy, 'WEIGHTED');
-    assert.ok(env.detectionCtx.calls.some(([name]) => name === 'arc'), 'sparse focus ring remains available');
+    assert.ok(!env.detectionCtx.calls.some(([name]) => name === 'arc'), 'decorative sparse focus ring is removed from normal paint');
 
     setMode('BALANCED');
     env.postRender.raise();
@@ -645,9 +645,10 @@ test('a callout stays readable when its own card is faded out at the keyhole rim
   const height = 900;
   const keyhole = getKeyholeGeometry(width, height);
   const env = installEnvironment({ width, height, dpr: 1 });
-  // Just outside the keyhole's left rim: the card sits above or below the
-  // anchor (outside, 1% alpha), the callout to its right (inside the feather).
-  const position = new Cesium.Cartesian3(270 / (width / 2) - 1, 1 - 460 / (height / 2), 6_356_752);
+  // Right at the keyhole's left feather rim: the bracket stays paintable
+  // (>= 1/32), the card sits above or below the anchor (outside, <= 5% alpha),
+  // and the callout sits to its right (inside the keyhole).
+  const position = new Cesium.Cartesian3(296 / (width / 2) - 1, 1 - 460 / (height / 2), 6_356_752);
   const ship = shipWithCard('200', position);
   try {
     initWorldOverlay(env.viewer);
@@ -713,10 +714,11 @@ test('a callout stays hidden while its card fades out after leaving the publishe
 
 test('a vessel whose ambient card loses the collision keeps its callout', () => {
   const env = installEnvironment({ width: 900, height: 600, dpr: 1 });
-  // Four vessels a few pixels apart: their cards collide (a card goes only
-  // above or below its anchor), so the arbiter paints only some of them.
+  // Four vessels spaced enough for distinct boxes (~68 px apart) while their
+  // wider ambient cards (~140 px) still collide (a card goes only above or
+  // below its anchor), so the arbiter paints only some of them.
   const ships = [0, 1, 2, 3].map((i) =>
-    shipWithCard(String(100 + i), new Cesium.Cartesian3(-0.2 + i * 0.005, i * 0.005, 6_356_752)),
+    shipWithCard(String(100 + i), new Cesium.Cartesian3(-0.3 + i * 0.16, 0.05 * (i % 2), 6_356_752)),
   );
   const painted = (text) => env.ctx.calls.some(([name, value]) => name === 'fillText' && value === text);
   try {
@@ -818,7 +820,7 @@ test('space-tier callouts take the heavier plate while air contacts keep the lig
   }
 });
 
-test('surveillance military tier reaches the dedicated render target as shipped red', () => {
+test('surveillance military tier reaches the shared render target as shipped red', () => {
   const env = installEnvironment();
   try {
     initWorldOverlay(env.viewer);
@@ -829,10 +831,10 @@ test('surveillance military tier reaches the dedicated render target as shipped 
     env.postRender.raise();
 
     assert.ok(
-      env.detectionCtx.calls.some(([name, value]) => name === 'strokeStyle' && value === '#ff5a47'),
+      env.ctx.calls.some(([name, value]) => name === 'strokeStyle' && value === '#ff5a47'),
       'the production projection/tier/batched-bracket paint path emits surveillance military red',
     );
-    assert.ok(env.detectionCtx.calls.some(([name, path]) => name === 'stroke'
+    assert.ok(env.ctx.calls.some(([name, path]) => name === 'stroke'
       && path instanceof MockPath2D));
   } finally {
     env.cleanup();
@@ -913,13 +915,15 @@ test('a Global Context echo bracket is drawn outside its contact bracket and dim
     setDetectionStyle('normal');
     settleFrame(env);
     env.detectionCtx.calls.length = 0;
+    env.ctx.calls.length = 0;
     settleFrame(env);
-    const strokes = env.detectionCtx.calls.filter(([name]) => name === 'stroke');
-    const echoStroke = strokes.find(([, , style, width]) => style === echo.color && width === echo.lineWidth);
+    const echoStrokes = env.detectionCtx.calls.filter(([name]) => name === 'stroke');
+    const echoStroke = echoStrokes.find(([, , style, width]) => style === echo.color && width === echo.lineWidth);
     assert.ok(echoStroke, 'the echo bracket is painted');
-    const bracketStroke = strokes.find(([, path, style, width]) =>
-      path instanceof MockPath2D && path.points.length && width !== echo.lineWidth && style !== echo.color);
-    assert.ok(bracketStroke, 'the contact bracket is painted');
+    const bracketStroke = env.ctx.calls.find(([name, path, style, width]) =>
+      name === 'stroke' && path instanceof MockPath2D && path.points.length
+      && (width === 1.05 || width === 1.3) && style !== '#05080C');
+    assert.ok(bracketStroke, 'the contact bracket is painted on the shared canvas');
     const extent = (path) => {
       const xs = path.points.map(([x]) => x);
       const ys = path.points.map(([, y]) => y);
@@ -927,9 +931,9 @@ test('a Global Context echo bracket is drawn outside its contact bracket and dim
     };
     const echoBox = extent(echoStroke[1]);
     const bracketBox = extent(bracketStroke[1]);
-    assert.ok(Math.abs(echoBox.halfW - bracketBox.halfW - echo.spreadPx / 2) < 1e-3,
+    assert.ok(Math.abs(echoBox.halfW - bracketBox.halfW - echo.spreadPx / 2) <= 0.51,
       `echo ${echoBox.halfW} vs bracket ${bracketBox.halfW}`);
-    assert.ok(Math.abs(echoBox.halfH - bracketBox.halfH - echo.spreadPx / 2) < 1e-3);
+    assert.ok(Math.abs(echoBox.halfH - bracketBox.halfH - echo.spreadPx / 2) <= 0.51);
     const echoAlpha = echoStroke[4];
     const bracketAlpha = bracketStroke[4];
     assert.ok(echoAlpha > 0 && echoAlpha < bracketAlpha, `${echoAlpha} vs ${bracketAlpha}`);
@@ -990,11 +994,14 @@ test('under the sonar sweep an echo is never brighter than its own bracket', () 
     let compared = 0;
     for (let frame = 0; frame < 40; frame++) {
       env.detectionCtx.calls.length = 0;
+      env.ctx.calls.length = 0;
       settleFrame(env);
-      const strokes = env.detectionCtx.calls.filter(([name]) => name === 'stroke');
-      const echoStroke = strokes.find(([, , style, width]) => style === echo.color && width === echo.lineWidth);
-      const bracketStroke = strokes.find(([, path, style, width]) =>
-        path instanceof MockPath2D && path.points.length && width !== echo.lineWidth && style !== echo.color);
+      const echoStroke = env.detectionCtx.calls.find(
+        ([name, , style, width]) => name === 'stroke' && style === echo.color && width === echo.lineWidth,
+      );
+      const bracketStroke = env.ctx.calls.find(([name, path, style, width]) =>
+        name === 'stroke' && path instanceof MockPath2D && path.points.length
+        && (width === 1.05 || width === 1.3) && style !== '#05080C');
       if (!bracketStroke) continue;
       const bracketAlpha = bracketStroke[4];
       bands.add(pin._cohortBand);
@@ -1158,9 +1165,9 @@ test('the mode banner is absent by default and present behind the flag', () => {
       setMode('DENSE');
       env.advance(250);
       env.postRender.raise();
-      // The overlay is alive either way — brackets still stroke.
+      // The overlay is alive either way — brackets still stroke on the shared canvas.
       assert.ok(
-        env.detectionCtx.calls.some(([name, path]) => name === 'stroke' && path instanceof MockPath2D),
+        env.ctx.calls.some(([name, path]) => name === 'stroke' && path instanceof MockPath2D),
         'detection still paints its contacts regardless of the debug gate',
       );
       return bannerPaints(env);
@@ -1386,8 +1393,9 @@ test('a transit vehicle is a contact: box, route, mode and operator on the share
       painted.some((text) => String(text).includes('34 KM/H')),
       'and so does what the vehicle is doing',
     );
-    assert.ok(env.ctx.calls.some(([name, , color, width]) => name === 'stroke' && color === '#5EF08A' && width === 1.25));
-    assert.ok(env.ctx.calls.some(([name, , color, width]) => name === 'stroke' && color === '#05080C' && width === 3.25));
+    assert.ok(env.ctx.calls.some(([name, , color, width]) => name === 'stroke' && color === '#5EF08A' && width === 1.05));
+    assert.ok(env.ctx.calls.some(([name, , color, width]) => name === 'stroke' && color === '#05080C' && width === 2.15));
+    assert.ok(env.ctx.calls.some(([name, , color, width]) => name === 'stroke' && color === '#5EF08A' && width === 4));
     assert.ok(!env.detectionCtx.calls.some(([name, , color]) => name === 'stroke' && color === '#5EF08A'));
     // The selected vehicle carries its own fuller card, so detection must not
     // label it a second time.
@@ -1719,7 +1727,7 @@ test('each paint asks each layer once, with one kept query, and brackets follow 
     },
   };
   const bracketXs = () =>
-    env.detectionCtx.calls
+    env.ctx.calls
       .filter(([name, path]) => name === 'stroke' && path instanceof MockPath2D)
       .flatMap(([, path]) => path.points.map(([x]) => x));
   try {

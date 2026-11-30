@@ -332,8 +332,9 @@ test('on a renderer that draws view sheets a vessel is a view of its hull, an ai
   });
   assert.equal(cargo.rotationMode, 'course', 'a view lies along its course');
   assert.equal(cargo.imageLod, undefined);
-  // Lying flat on the water, it is picked by its upright square.
-  assert.deepEqual(cargo.pickProxy, { size: cargo.size });
+  // Lying flat on the water, it is picked by an upright square a little
+  // larger than its icon.
+  assert.deepEqual(cargo.pickProxy, { size: [24, 24] });
   assert.equal(set.items.get('222').image.first, VESSEL_VIEWS.subjects.sailing);
   // A pilot boat: its own hull from the sheet, a service boat's flat hull.
   assert.deepEqual(set.items.get('333').image, {
@@ -354,7 +355,7 @@ test('without view sheets a vessel keeps its flat hull', (t) => {
   ]);
   assert.deepEqual(draw.viewSheets, []);
   assert.equal(icons().items.get('111').image, vesselSprite('cargo'));
-  assert.equal(icons().items.get('111').pickProxy, undefined);
+  assert.deepEqual(icons().items.get('111').pickProxy, { size: [24, 24] });
 });
 
 test("a vessel's size follows its range on the aircraft icons' range and recedes toward the horizon", (t) => {
@@ -365,8 +366,9 @@ test("a vessel's size follows its range on the aircraft icons' range and recedes
   const set = icons();
   assert.deepEqual(set.spec.recede, {}, "the renderer's own recession");
   const curve = set.items.get('111').scaleByDistance;
-  // The range aircraft icons scale over (aircraftIconLayer.js).
-  assert.deepEqual([curve.near, curve.far], [1000, 8000000]);
+  // Vessels recede to small pips by continental range, below the 10 px
+  // airliners, so the globe stays calm (HAL-1199).
+  assert.deepEqual([curve.near, curve.far], [1000, 3000000]);
   assert.ok(curve.farValue < curve.nearValue, 'smaller far than near');
 });
 

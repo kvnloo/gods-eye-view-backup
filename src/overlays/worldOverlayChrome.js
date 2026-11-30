@@ -8,6 +8,10 @@ export const WORLD_OVERLAY_OCCLUDER_SELECTORS = Object.freeze([
   '#traffic-sync-chip',
   '#cctv-sync-chip',
   '#left-panel-stack',
+  '.gev-panel-rail--left',
+  '.gev-panel-rail--right',
+  '.ui-rail--expanded',
+  '.panel-collapsible:not(.collapsed)',
   '#right-context-rail',
   // The floating dock and Radio player fill this corner. An expanded
   // Context puts the player inside the measured right rail instead.
@@ -15,6 +19,13 @@ export const WORLD_OVERLAY_OCCLUDER_SELECTORS = Object.freeze([
   '.weather-summary',
   '#pp-toggles',
   '#command-dock',
+  '#gev-omnibar',
+  '#gev-spotlight-pill',
+  '.gev-globe-timeline',
+  '#corner-actions',
+  '#key-setup-chip',
+  '#global-loading-status',
+  '#toast.visible',
   '#gev-voice-control',
   '#cesium-credits',
   '#gev-credits',
@@ -26,7 +37,12 @@ export const WORLD_OVERLAY_OCCLUDER_SELECTORS = Object.freeze([
   '#space-mission-panel',
   '#space-mission-panel-host',
   '#bhote-koshi-event-panel',
-  // Only the cockpit's solid windows obstruct readable cards.
+  '#view-switcher',
+  // Only the cockpit's solid windows and chrome bars obstruct readable cards.
+  '#cockpit-subject-card',
   '#cockpit-context',
   '#cockpit-signal-stream',
+  '#cockpit-orbital-over',
+  '#cockpit-orbital-optics',
+  '#cockpit-mobile-hop',
 ]);

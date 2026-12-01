@@ -632,7 +632,7 @@ export function createQueries({
       )
         return null;
       object.position = pos;
-      object.skipLabel = isTracked;
+      object.tracked = isTracked;
       object.headingDeg = Number.isFinite(info?.true_track)
         ? info.true_track
         : Number.NaN;
@@ -678,7 +678,7 @@ export function createQueries({
         object._labelOnGround = onGround;
       }
       // A grounded contact known only by its address keeps its box, no label.
-      if (object._labelUnnamed) object.skipLabel = true;
+      object.skipLabel = isTracked || object._labelUnnamed;
       const operator = info?.airline || '';
       if (object.operator !== operator) object.operator = operator;
       const klass = info?.klass || '';

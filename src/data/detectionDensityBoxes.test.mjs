@@ -55,6 +55,9 @@ import { createControls as createTrafficControls } from '../layers/traffic/contr
 import { createControls as createCctvControls } from '../layers/cctv/controls.js';
 import { createQueries as createBikeshareQueries } from '../layers/bikeshare/queries.js';
 import { createControls as createSatellitesControls } from '../layers/satellites/controls.js';
+import { createQueries as createFlightQueries } from '../layers/flights/queries.js';
+import { createIcons as createFlightIcons } from '../layers/flights/icons.js';
+import { createContactIcons } from './aircraftIconLayer.js';
 import { createQueries as createFirmsQueries } from '../layers/firms/queries.js';
 import { createEarthquakesLayer } from '../layers/earthquakes/index.js';
 import { createControls as createRailControls } from '../layers/rail/controls.js';
@@ -1386,6 +1389,85 @@ test('[#1] parked scene with one clustered layer and one spread-out layer retain
       0,
       'parked scene requested zero follow-up renders across 10 solve ticks',
     );
+  } finally {
+    env.cleanup();
+  }
+});
+
+test('unlabeled satellite boxes retain the same source IDs across resting solves and paints', () => {
+  const env = installHostEnv({ altitudeM: 20_000_000 });
+  try {
+    // Orthographic view down the pole. At 32 km/px the limb is ~199 px from
+    // center. Each group beyond it has nine satellites competing for one box.
+    const metersPerPx = 32_000;
+    const projection = env.viewer.camera.frustum.projectionMatrix;
+    projection[0] = 2 / (1600 * metersPerPx);
+    projection[5] = 2 / (900 * metersPerPx);
+    const satellites = Array.from({ length: 36 }, (_, i) => ({
+      sourceId: 40_000 + i,
+      type: 'SAT',
+      position: new Cesium.Cartesian3(
+        (170 + (Math.floor(i / 9) % 2) * 50 + (i % 3) * 3) * metersPerPx,
+        (135 + Math.floor(i / 18) * 50 + (Math.floor(i / 3) % 3) * 3) *
+          metersPerPx,
+        1_600_000,
+      ),
+    }));
+    initWorldOverlay(env.viewer);
+    initDetection(
+      env.viewer,
+      [{ id: 'satellites', getDetectableObjects: () => satellites }],
+      () => {},
+    );
+    setDetectionTuning({ densityPct: 75, allocationStrategy: 'WEIGHTED' });
+    setMode('DENSE');
+
+    function paint(ms) {
+      env.ctx.calls.length = 0;
+      env.advance(ms);
+      env.postRender.raise();
+      const diag = getDetectionDiagnostics();
+      assert.equal(diag.motionState, 'REST');
+      assert.equal(diag.labeledKeys.length, 0);
+      const ids = new Set();
+      for (const [kind, path, , width] of env.ctx.calls) {
+        if (kind !== 'stroke' || width !== 1.05) continue;
+        for (let j = 0; j < path.points.length; j += 12) {
+          const [left, top] = path.points[j + 1];
+          const owner = satellites.find(
+            ({ position }) =>
+              Math.abs(800 + position.x / metersPerPx - (left + 8)) <= 0.51 &&
+              Math.abs(450 - position.y / metersPerPx - (top + 8)) <= 0.51,
+          );
+          assert.ok(owner, 'bracket centered on a satellite');
+          ids.add(owner.sourceId);
+        }
+      }
+      return ids;
+    }
+
+    paint(250);
+    const initial = paint(250);
+    assert.equal(initial.size, 4);
+    for (let i = 0; i < 32; i++) {
+      for (const sat of satellites) sat.position.x += 0.04 * metersPerPx;
+      assert.deepEqual(paint(125), initial);
+      assert.equal(getDetectionDiagnostics().didSolve, true);
+      assert.deepEqual(paint(16), initial);
+      assert.equal(getDetectionDiagnostics().didSolve, false);
+    }
+
+    const departed = [...initial][0];
+    satellites.find((sat) => sat.sourceId === departed).position.x = 1e9;
+    // Allow the departed contact's lost-position fade to finish.
+    env.advance(250);
+    env.postRender.raise();
+    const remaining = paint(250);
+    assert.equal(remaining.size, initial.size);
+    assert.ok(!remaining.has(departed));
+    for (const id of initial) {
+      if (id !== departed) assert.ok(remaining.has(id));
+    }
   } finally {
     env.cleanup();
   }
@@ -5666,6 +5748,150 @@ test('a lost box is visible during its fade only while above the horizon', () =>
     env.advance(16);
     env.postRender.raise();
     assert.equal(getDetectionDiagnostics().boxCount, 0);
+  } finally {
+    env.cleanup();
+  }
+});
+
+test('a stationary unnamed ground flight at the limb keeps its bracket between solves', () => {
+  const width = 1402;
+  const height = 877;
+  const env = installHostEnv({ width, height, altitudeM: 20_000_000 });
+  try {
+    const camera = env.viewer.camera;
+    camera.viewMatrix = Cesium.Matrix4.fromTranslation(
+      Cesium.Cartesian3.negate(camera.positionWC, new Cesium.Cartesian3()),
+    );
+    camera.frustum = new Cesium.PerspectiveFrustum({
+      fov: Math.PI / 3,
+      aspectRatio: width / height,
+      near: 1,
+      far: 1e8,
+    });
+    const ellipsoid = Cesium.Ellipsoid.WGS84;
+    const tangent = Math.acos(ellipsoid.radii.z / camera.positionWC.z);
+    const azimuth = (55 * Math.PI) / 180;
+    function surfacePoint(angle) {
+      return ellipsoid.transformPositionFromScaledSpace(
+        new Cesium.Cartesian3(
+          Math.sin(angle) * Math.cos(azimuth),
+          Math.sin(angle) * Math.sin(azimuth),
+          Math.cos(angle),
+        ),
+      );
+    }
+    const icons = createContactIcons();
+    const data = new Map();
+    const flightState = {
+      _icons: icons,
+      _viewer: env.viewer,
+      _models: new Map(),
+      _detectionObjects: new Map(),
+      _displayDelay: { currentMs: 0 },
+      records: { data },
+      feed: {},
+    };
+    const services = {
+      aircraftPresentation: {},
+      militaryRegistry: {},
+      focus: {},
+      recession: {},
+      labels: { formatFlightLevel: String },
+    };
+    const parts = { testing: {}, rendering: { _modelOwnsVisual: () => false } };
+    parts.icons = createFlightIcons({ flightState, services, parts });
+    const flights = createFlightQueries({
+      flightState,
+      services,
+      parts,
+    }).methods;
+    // A named aircraft at nadir keeps the ordinary per-ID collector active.
+    // The two ground flights project into the same pixel on opposite sides of the limb.
+    for (const [id, angle, info] of [
+      ['center', 0, { callsign: 'CENTER' }],
+      ['abc001', tangent - 0.004, { onGround: true }],
+      ['abc002', tangent + 0.004, { onGround: true }],
+    ]) {
+      data.set(id, info);
+      icons.put({ id, pos: surfacePoint(angle), show: true });
+    }
+    assert.ok(flights.getDetectableObjectById('abc001'));
+    assert.equal(flights.getDetectableObjectById('abc002'), null);
+    initWorldOverlay(env.viewer);
+    initDetection(env.viewer, [{ ...flights, id: 'flights' }], () => {});
+    setDetectionTuning({ densityPct: 100 });
+    setMode('DENSE');
+    function paint(ms) {
+      env.ctx.calls.length = 0;
+      env.advance(ms);
+      env.postRender.raise();
+      let brackets = 0;
+      for (const [kind, path, color, strokeWidth] of env.ctx.calls) {
+        if (
+          kind !== 'stroke' ||
+          !path ||
+          color !== DETECTION_THEME_MAP._default.tiers.civil ||
+          (strokeWidth !== 1.05 && strokeWidth !== 1.3)
+        )
+          continue;
+        for (let i = 0; i < path.points.length; i += 12) {
+          const [left, top] = path.points[i + 1];
+          const [right, bottom] = path.points[i + 7];
+          const x = (left + right) / 2;
+          const y = (top + bottom) / 2;
+          if (x >= 780 && x <= 990 && y >= 150 && y <= 280) brackets++;
+        }
+      }
+      return brackets;
+    }
+    paint(250);
+    const counts = [];
+    for (let i = 0; i < 4; i++) {
+      counts.push(paint(125));
+      assert.equal(getDetectionDiagnostics().didSolve, true);
+      counts.push(paint(16));
+      assert.equal(getDetectionDiagnostics().didSolve, false);
+    }
+    assert.deepEqual(counts, Array(8).fill(1));
+    assert.ok(
+      !getDetectionDiagnostics().labeledKeys.includes('flights:abc001'),
+    );
+
+    // On this ray the line from the eye touches the unit ellipsoid at tangent.
+    // Vary the contact's height across it while its projected pixel stays fixed.
+    const offset = 0.001;
+    const surface = surfacePoint(tangent + offset);
+    const tangentScale = 1 / Math.cos(offset);
+    const radius = Cesium.Cartesian3.magnitude(surface);
+    function clearLimbBy(meters) {
+      const pos = Cesium.Cartesian3.multiplyByScalar(
+        surface,
+        tangentScale + meters / radius,
+        new Cesium.Cartesian3(),
+      );
+      icons.update('abc001', { pos });
+      assert.equal(rendererOf(env.viewer).query.isOccluded(pos), meters < 0);
+    }
+    clearLimbBy(-0.2);
+    assert.equal(paint(16), 0, 'known occlusion ends the bracket immediately');
+    for (const ms of [125, 16, 125, 16]) {
+      clearLimbBy(0.2);
+      assert.equal(
+        paint(ms),
+        0,
+        'sub-meter jitter cannot readmit a hidden contact',
+      );
+      clearLimbBy(-0.2);
+      assert.equal(paint(16), 0);
+    }
+    clearLimbBy(2);
+    assert.equal(paint(125), 1, 'a clear contact is admitted again');
+    clearLimbBy(0.2);
+    assert.equal(
+      paint(16),
+      1,
+      'an incumbent stays visible down to the true horizon',
+    );
   } finally {
     env.cleanup();
   }

@@ -2335,8 +2335,13 @@ function _detectionKey(layerId, sourceId) {
   return `${layerId || 'unknown'}:${String(sourceId)}`;
 }
 
+// Most layers suppress a callout only when its selected card owns the contact.
+// Flights also suppress unnamed ground callouts and report tracking separately.
+function _isTracked(obj) {
+  return obj.skipLabel === true && obj.tracked !== false;
+}
+
 function _semanticPriority(obj, layerWeight = 1, isSpotlightMatched = false) {
-  if (obj.skipLabel) return 1000;
   const salience = Number.isFinite(obj.salience)
     ? Math.max(0, Math.min(3, Math.floor(obj.salience)))
     : 0;
@@ -3144,8 +3149,43 @@ function _baseHalfExtents(obj, camPos, isProtected, out) {
     out.halfH = 7;
   }
 }
-const _lostBoxPosition = { x: 0, y: 0, z: 0 };
 const _extentScratch = { halfW: 11, halfH: 7 };
+const _lostBoxPosition = { x: 0, y: 0, z: 0 };
+
+// At orbital scale, acquire a bracket only when its anchor clears the limb by
+// one radial metre. Once visible it stays so until the renderer culls the anchor.
+const HORIZON_ENTRY_MARGIN_M = 1;
+const _horizonEntryPoint = { x: 0, y: 0, z: 0 };
+
+function _aboveDetectionHorizon(occluder, position, state, obj) {
+  if (!occluder.isPointVisible(position)) return false;
+  if (_currentViewRegime !== 'orbital') return true;
+  const previous = _paintFrameStamp - 1;
+  if (
+    state?.paintedStamp === previous ||
+    obj?._protectedPaintStamp === previous
+  )
+    return true;
+  const { x, y, z } = position;
+  const scale = 1 - HORIZON_ENTRY_MARGIN_M / Math.sqrt(x * x + y * y + z * z);
+  _horizonEntryPoint.x = x * scale;
+  _horizonEntryPoint.y = y * scale;
+  _horizonEntryPoint.z = z * scale;
+  return occluder.isPointVisible(_horizonEntryPoint);
+}
+
+function _contactAboveHorizon(occluder, obj, state) {
+  if (_aboveDetectionHorizon(occluder, obj.position, state, obj)) return true;
+  // This contact supplied a current position. Replaying its old visible
+  // position as a missing contact would flash a bracket through the limb.
+  if (state) {
+    _labelArbiter.remove(
+      _detectionKeyForObj(obj, state.layerId, state.sourceId),
+    );
+    _retireBoxState(state);
+  }
+  return false;
+}
 
 /** Compare two sweep indices for box challenger ranking (pan-direction invariant). */
 function _compareSweepChallengers(a, b) {
@@ -4159,6 +4199,8 @@ function _drawOverlay(frame) {
     _protectedIconCount = 0;
     let earliestInsideCooldown = Number.POSITIVE_INFINITY;
     let earliestOutsideCooldown = Number.POSITIVE_INFINITY;
+    let boxStateLayerId;
+    let layerBoxStates;
     let prevSweepLayerId = '';
     let prevSweepLayerIdx = -1;
     let prevSweepLayerWeight = 1;
@@ -4169,7 +4211,17 @@ function _drawOverlay(frame) {
     for (let i = 0; i < objects.length; i++) {
       const obj = objects[i];
       if (!obj.position) continue;
-      if (!occluder.isPointVisible(obj.position)) continue;
+      const layerId = obj._layerId || 'unknown';
+      const sourceId = obj.sourceId ?? obj.id ?? i;
+      // Rows are collected in layer order. Reuse the source map for the sweep;
+      // admission creates any new states after the sweep has finished.
+      if (layerId !== boxStateLayerId) {
+        boxStateLayerId = layerId;
+        layerBoxStates = _boxStatesByLayer.get(layerId);
+      }
+      const state = layerBoxStates?.get(sourceId);
+      if (obj._boxState !== state) obj._boxState = state;
+      if (!_contactAboveHorizon(occluder, obj, state)) continue;
 
       const px = obj.position.x;
       const py = obj.position.y;
@@ -4182,7 +4234,7 @@ function _drawOverlay(frame) {
       const sy =
         (0.5 - (vp1 * px + vp5 * py + vp9 * pz + vp13) * invW * 0.5) * height;
 
-      const isTracked = obj.skipLabel === true;
+      const isTracked = _isTracked(obj);
       if (obj.pipLod === true && !isTracked) continue;
       _baseHalfExtents(obj, camPos, isTracked, _extentScratch);
       const halfW = _extentScratch.halfW;
@@ -4196,8 +4248,6 @@ function _drawOverlay(frame) {
         continue;
       }
 
-      const layerId = obj._layerId || 'unknown';
-      const sourceId = obj.sourceId ?? obj.id ?? i;
       if (obj.depthTested === true) {
         const hidden = _surfaceOcclusion.isHidden(
           layerId,
@@ -4215,13 +4265,12 @@ function _drawOverlay(frame) {
         if (hidden) {
           // Depth-occluded contacts must not leave a lost-contact ghost bracket
           // fading on top of the occluding building/terrain.
-          const occState = _lookupBoxState(obj, layerId, sourceId);
-          if (occState) {
-            occState.seenStamp = _paintFrameStamp;
-            occState.selected = false;
-            occState.exitStartedAt = Number.NEGATIVE_INFINITY;
-            occState.lostAt = Number.NEGATIVE_INFINITY;
-            occState.cooldownUntil = 0;
+          if (state) {
+            state.seenStamp = _paintFrameStamp;
+            state.selected = false;
+            state.exitStartedAt = Number.NEGATIVE_INFINITY;
+            state.lostAt = Number.NEGATIVE_INFINITY;
+            state.cooldownUntil = 0;
           }
           continue;
         }
@@ -4253,19 +4302,19 @@ function _drawOverlay(frame) {
         );
       }
 
+      if (obj.skipLabel)
+        _labelArbiter.remove(_detectionKeyForObj(obj, layerId, sourceId));
       if (isTracked) {
         // Retire any ambient box/callout owned by this contact before it became
         // protected so selecting a moving contact never leaves a duplicate fade.
-        const prevAmbient = _lookupBoxState(obj, layerId, sourceId);
-        if (prevAmbient) {
-          prevAmbient.seenStamp = _paintFrameStamp;
-          prevAmbient.selected = false;
-          prevAmbient.exitStartedAt = Number.NEGATIVE_INFINITY;
-          prevAmbient.lostAt = Number.NEGATIVE_INFINITY;
-          prevAmbient.cooldownUntil = 0;
-          prevAmbient.paintedStamp = 0;
+        if (state) {
+          state.seenStamp = _paintFrameStamp;
+          state.selected = false;
+          state.exitStartedAt = Number.NEGATIVE_INFINITY;
+          state.lostAt = Number.NEGATIVE_INFINITY;
+          state.cooldownUntil = 0;
+          state.paintedStamp = 0;
         }
-        _labelArbiter.remove(_detectionKeyForObj(obj, layerId, sourceId));
         const paintBand = bracketAlphaBand(bracketAlpha, BRACKET_ALPHA_STEPS);
         if (paintBand > 0) {
           appendBandedBracket(
@@ -4297,6 +4346,7 @@ function _drawOverlay(frame) {
           }
           visibleCount++;
           protectedVisibleCount++;
+          obj._protectedPaintStamp = _paintFrameStamp;
           if (echoPaths) {
             const echo = awarenessEchoBracket(
               layerId,
@@ -4344,9 +4394,8 @@ function _drawOverlay(frame) {
         }
         if (behindUi) continue;
       }
-      // At Stop 0 (callouts only), unlabelable contacts (empty id & metric)
-      // cannot produce a callout and must not consume B = L slots.
-      if (calloutsOnly && !obj.id && !obj.metric) {
+      // In callouts-only mode, reserve slots for contacts eligible for text.
+      if (calloutsOnly && (obj.skipLabel || (!obj.id && !obj.metric))) {
         continue;
       }
       obj._cohortBand =
@@ -4386,7 +4435,6 @@ function _drawOverlay(frame) {
       }
       _boxLayerDemand[layerIdx]++;
 
-      const state = _lookupBoxState(obj, layerId, sourceId);
       if (state) {
         state.seenStamp = _paintFrameStamp;
         state.lastX = px;
@@ -4954,7 +5002,7 @@ function _drawOverlay(frame) {
     for (let k = 0; k < selectedBoxCount; k++) {
       const idx = _boxSelectedIndices[k];
       const obj = _sweepObj[idx];
-      if (!obj.id && !obj.metric) continue;
+      if (obj.skipLabel || (!obj.id && !obj.metric)) continue;
       const layerId = _boxLayerIds[_sweepLayerIdx[idx]];
       const srcId = _sweepSourceId[idx];
       const isLabelIncumbent =
@@ -5348,7 +5396,7 @@ function _drawOverlay(frame) {
     for (let i = 0; i < objects.length; i++) {
       const obj = objects[i];
       if (!obj.position) continue;
-      const isTracked = obj.skipLabel === true;
+      const isTracked = _isTracked(obj);
       if (obj.pipLod === true && !isTracked) continue;
       const layerId = obj._layerId || 'unknown';
       const sourceId = obj.sourceId ?? obj.id ?? i;
@@ -5377,13 +5425,17 @@ function _drawOverlay(frame) {
           }
         }
         liveForRender =
-          cachedRenderSet !== null && cachedRenderSet.has(sourceId);
+          !obj.skipLabel &&
+          cachedRenderSet !== null &&
+          cachedRenderSet.has(sourceId);
         // Satellites still project on non-solve frames so passing orbital icons
         // update the 3D fly-over aperture smoothly at 60 fps.
         if (!state && !liveForRender && obj.type !== 'SAT') continue;
+      } else {
+        state = _lookupBoxState(obj, layerId, sourceId);
       }
 
-      if (!occluder.isPointVisible(obj.position)) continue;
+      if (!_contactAboveHorizon(occluder, obj, state)) continue;
       const px = obj.position.x;
       const py = obj.position.y;
       const pz = obj.position.z;
@@ -5451,17 +5503,17 @@ function _drawOverlay(frame) {
       );
       const bracketShape = _bracketShapeFor(obj);
 
-      if (isTracked) {
-        const prevAmbient = _lookupBoxState(obj, layerId, sourceId);
-        if (prevAmbient) {
-          prevAmbient.seenStamp = _paintFrameStamp;
-          prevAmbient.selected = false;
-          prevAmbient.exitStartedAt = Number.NEGATIVE_INFINITY;
-          prevAmbient.lostAt = Number.NEGATIVE_INFINITY;
-          prevAmbient.cooldownUntil = 0;
-          prevAmbient.paintedStamp = 0;
-        }
+      if (obj.skipLabel)
         _labelArbiter.remove(_detectionKeyForObj(obj, layerId, sourceId));
+      if (isTracked) {
+        if (state) {
+          state.seenStamp = _paintFrameStamp;
+          state.selected = false;
+          state.exitStartedAt = Number.NEGATIVE_INFINITY;
+          state.lostAt = Number.NEGATIVE_INFINITY;
+          state.cooldownUntil = 0;
+          state.paintedStamp = 0;
+        }
         const alpha = admissionAlpha * sonarFactor;
         if (
           appendBandedBracket(
@@ -5491,6 +5543,7 @@ function _drawOverlay(frame) {
           }
           visibleCount++;
           protectedVisibleCount++;
+          obj._protectedPaintStamp = _paintFrameStamp;
           if (echoPaths) {
             const echo = awarenessEchoBracket(
               layerId,
@@ -5679,7 +5732,7 @@ function _drawOverlay(frame) {
     _lostBoxPosition.x = px;
     _lostBoxPosition.y = py;
     _lostBoxPosition.z = pz;
-    if (!occluder.isPointVisible(_lostBoxPosition)) continue;
+    if (!_aboveDetectionHorizon(occluder, _lostBoxPosition, state)) continue;
     const clipW = vp3 * px + vp7 * py + vp11 * pz + vp15;
     if (clipW <= 0) continue;
     const invW = 1 / clipW;

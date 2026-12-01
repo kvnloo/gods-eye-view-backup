@@ -127,6 +127,9 @@ export function panelLayerName(id, fallbackName = '') {
  * @returns {string}
  */
 export function shownLayerName(name, id) {
+  // One name per layer on every surface: the Data Layers panel's, where it
+  // has its own (Active Fires, Bike Share, Cameras…).
+  if (id && Object.hasOwn(PANEL_LABEL_KEYS, id)) return t(PANEL_LABEL_KEYS[id]);
   const text = String(name ?? '').trim();
   if (text && MODULE_NAME_KEYS.has(text)) return t(MODULE_NAME_KEYS.get(text));
   return layerNameForId(id || text) || text || String(id ?? '');

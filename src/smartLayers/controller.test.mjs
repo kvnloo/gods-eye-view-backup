@@ -1544,8 +1544,8 @@ test('#14 #15 #16 Cameras probe: no disable on pause/motion, no announce before 
   }
 });
 
-test('R3 #1 + priority order: slow first layer meets toast deadline, Undo mid-flight locks off, late failure retracts, District keeps priority order', async () => {
-  // (a) Slow 925 ms Earthquakes emits toast at SETTLE_MS, not SETTLE_MS + 925.
+test('R3 #1 + priority order: slow first layer announces on success, Undo locks off, late failure stays silent, District keeps priority order', async () => {
+  // (a) The first successful enable creates the toast and its Undo target.
   {
     const { timers, advance } = fakeTimers();
     const fc = fakeCamera({ ...BOSTON, height: 10_000_000 });
@@ -1590,16 +1590,13 @@ test('R3 #1 + priority order: slow first layer meets toast deadline, Undo mid-fl
     const moveAt = timers.now();
     fc.moveTo({ height: 3_500_000 });
     await advance(SETTLE_MS);
-    assert.equal(transitions.length, 1, 'toast emitted at SETTLE_MS');
-    assert.equal(
-      transitions[0].at - moveAt,
-      SETTLE_MS,
-      'toast did not wait 925 ms for Earthquakes fetch',
-    );
+    assert.deepEqual(transitions, []);
+    assert.equal(await ctrl.undo(), false);
+    await advance(925);
+    assert.equal(transitions.length, 1);
+    assert.equal(transitions[0].at - moveAt, SETTLE_MS + 925);
     assert.deepEqual(transitions[0].transition.enabled, ['earthquakes']);
 
-    // Clicking Undo while Earthquakes is still enabling locks it off cleanly.
-    await advance(100);
     assert.equal(await ctrl.undo(), true);
     assert.ok(ctrl.getState().sessionLockedOff.includes('earthquakes'));
     await advance(1_000);
@@ -1607,7 +1604,7 @@ test('R3 #1 + priority order: slow first layer meets toast deadline, Undo mid-fl
     ctrl.destroy();
   }
 
-  // (b) Late failure retracts an already-emitted toast cleanly.
+  // (b) A failed sole enable creates no toast or Undo target.
   {
     const { timers, advance } = fakeTimers();
     const fc = fakeCamera({ ...BOSTON, height: 10_000_000 });
@@ -1650,13 +1647,9 @@ test('R3 #1 + priority order: slow first layer meets toast deadline, Undo mid-fl
     await advance(SETTLE_MS);
     fc.moveTo({ height: 3_500_000 });
     await advance(SETTLE_MS);
-    assert.equal(events.filter((e) => e.type === 'transition').length, 1);
+    assert.deepEqual(events, []);
     await advance(925);
-    assert.equal(
-      events.some((e) => e.type === 'hide-toast'),
-      true,
-      'failed sole layer retracts toast',
-    );
+    assert.deepEqual(events, []);
     assert.equal(ctrl.isAuto('earthquakes'), false);
     assert.equal(ctrl.getLastTransition(), null);
     ctrl.destroy();
@@ -1689,7 +1682,10 @@ test('R3 #1 + priority order: slow first layer meets toast deadline, Undo mid-fl
       startLayerIds: ['flights', 'satellites', 'ais-live-vessels'],
     });
     ctrl.subscribe((e) => {
-      if (e.type === 'transition') transitions.push(e.transition);
+      if (e.type === 'transition') {
+        transitions.push(e.transition);
+        ctrl.notifyToastShown(e.transition.id);
+      }
     });
     await advance(SETTLE_MS);
     fc.moveTo({ height: 500_000 }); // Regional: weather-radar + fire-perimeters (satellites off)
@@ -1700,8 +1696,13 @@ test('R3 #1 + priority order: slow first layer meets toast deadline, Undo mid-fl
     fc.moveTo({ height: 5_000 }); // District: enables traffic + transit + bikeshare, retires weather-radar
     await advance(SETTLE_MS);
     assert.equal(transitions.length, 1);
+    assert.deepEqual(transitions[0].enabled, ['transit', 'bikeshare']);
+    await advance(400);
+    assert.equal(transitions.length, 2);
+    assert.equal(transitions[1].id, transitions[0].id);
+    assert.ok(transitions[1].merged);
     assert.deepEqual(
-      transitions[0].enabled,
+      transitions[1].enabled,
       ['traffic', 'transit', 'bikeshare'],
       'District toast preserves PRIORITY order even when Live Transit and Bike Share resolve before Traffic',
     );
@@ -1782,7 +1783,7 @@ test('R3 #2: switching Smart Layers off/on during camera motion preserves motion
   }
 });
 
-test('R3 #3 #4 #5: production LayerLifecycle aborted enable recovery, refused-retire cap, and epoch-keyed heap reservation', async () => {
+test('R3 #3 #4 #5: production LayerLifecycle kept enable adoption, refused-retire cap, and epoch-keyed heap reservation', async () => {
   const makeStdMod = (id, overrides = {}) => ({
     id,
     name: id,
@@ -1794,7 +1795,7 @@ test('R3 #3 #4 #5: production LayerLifecycle aborted enable recovery, refused-re
     ...overrides,
   });
 
-  // R3 #3: Aborted Continental Earthquakes still unwinding in LayerLifecycle is re-enabled at Country.
+  // R3 #3: Continental Earthquakes keeps its running initialization at Country.
   {
     const { timers, advance } = fakeTimers();
     const fc = fakeCamera({ ...BOSTON, height: 10_000_000 });
@@ -1839,7 +1840,7 @@ test('R3 #3 #4 #5: production LayerLifecycle aborted enable recovery, refused-re
     await advance(SETTLE_MS);
     assert.equal(initCalls, 1);
 
-    // Move to Country while Earthquakes #1 is still unwinding as 'enabling'.
+    // Move to Country while Earthquakes #1 is still initializing.
     fc.emit('moveStart');
     fc.setPose({ height: 1_500_000 });
     fc.emit('moveEnd');
@@ -1850,8 +1851,9 @@ test('R3 #3 #4 #5: production LayerLifecycle aborted enable recovery, refused-re
     assert.equal(
       manager.isEnabled('earthquakes'),
       true,
-      'Earthquakes ends up ON at Country even after Continental enable was aborted mid-init',
+      'Earthquakes finishes loading at Country',
     );
+    assert.equal(initCalls, 1);
     assert.equal(ctrl.isAuto('earthquakes'), true);
     assert.equal(manager.isEnabled('weather-radar'), true);
     ctrl.destroy();
@@ -2239,7 +2241,7 @@ test('R3 #8 #9 #10: sticky silent trigger across motion, scoped Undo on older to
   }
 });
 
-test('R4 #1–#7: Undo vs concurrent pin, post-retire heap budget, non-overlapping stages, aborted toast retraction, slow pan after flight, off->switch->on keep layer, and failed abort cleanup', async () => {
+test('R4 #1–#7: Undo vs concurrent pin, post-retire heap budget, non-overlapping stages, silent aborted enable, slow pan after flight, off->switch->on keep layer, and failed abort cleanup', async () => {
   const makeStdMod = (id, overrides = {}) => ({
     id,
     name: id,
@@ -2433,7 +2435,7 @@ test('R4 #1–#7: Undo vs concurrent pin, post-retire heap budget, non-overlappi
     ctrl.destroy();
   }
 
-  // R4 #4: Moving away while Continental Earthquakes is still enabling retracts its optimistic toast.
+  // R4 #4: Moving away while Continental Earthquakes is still enabling cancels it without a toast.
   {
     const { timers, advance } = fakeTimers();
     const fc = fakeCamera({ ...BOSTON, height: 10_000_000 });
@@ -2472,21 +2474,17 @@ test('R4 #1–#7: Undo vs concurrent pin, post-retire heap budget, non-overlappi
     await advance(SETTLE_MS);
     fc.moveTo({ height: 3_500_000 });
     await advance(SETTLE_MS);
-    assert.deepEqual(ctrl.getLastTransition()?.enabled, ['earthquakes']);
+    assert.equal(ctrl.getLastTransition(), null);
 
     fc.moveTo({ height: 10_000_000 }, 'moveStart');
-    eqInit.open(true);
-    await spin();
     fc.emit('moveEnd');
     await advance(SETTLE_MS);
+    eqInit.open(true);
+    await spin();
 
     assert.equal(manager.isEnabled('earthquakes'), false);
     assert.equal(ctrl.getLastTransition(), null);
-    assert.equal(
-      events.some((e) => e.type === 'hide-toast'),
-      true,
-      'aborting an in-flight sole enable retracts its toast',
-    );
+    assert.deepEqual(events, []);
     ctrl.destroy();
   }
 
@@ -2650,6 +2648,7 @@ test('R4 #1–#7: Undo vs concurrent pin, post-retire heap budget, non-overlappi
     fc.moveTo({ height: 3_500_000 });
     await advance(SETTLE_MS);
     fc.moveTo({ height: 10_000_000 });
+    await advance(SETTLE_MS);
     updateGate.open(true);
     await spin();
     assert.equal(
@@ -3138,7 +3137,7 @@ test('R6 #1–#4: renderer handoff vs second share, direct adoption during retir
   // R6 #3: Entering pause (e.g. Stories) mid-Undo stops remaining Undo layer changes.
   {
     let paused = false;
-    const trafficUpdate = makeGate();
+    const trafficDisable = makeGate();
     const { timers, advance } = fakeTimers();
     const fc = fakeCamera({ ...BOSTON, height: 10_000_000 });
     const manager = new LayerLifecycle({});
@@ -3146,7 +3145,7 @@ test('R6 #1–#4: renderer handoff vs second share, direct adoption during retir
       manager.register(
         makeStdMod(
           id,
-          id === 'traffic' ? { update: () => trafficUpdate.promise } : {},
+          id === 'traffic' ? { disable: () => trafficDisable.promise } : {},
         ),
       );
     }
@@ -3177,10 +3176,11 @@ test('R6 #1–#4: renderer handoff vs second share, direct adoption during retir
 
     const undoPromise = ctrl.undo();
     await spin();
+    assert.deepEqual(calls.at(-1), ['traffic', false, 'user']);
     paused = true;
     ctrl.syncPause();
     const beforePause = calls.length;
-    trafficUpdate.open(true);
+    trafficDisable.open(true);
     await undoPromise;
     await spin();
 
@@ -5525,6 +5525,196 @@ test('heavy cold hydrates serialize instead of starting concurrently, while ligh
     assert.equal(fm.manager.isEnabled('local-firms'), false);
     ctrl.destroy();
   }
+});
+
+for (const [destination, height, wanted] of [
+  ['Regional', 150_000, true],
+  ['Globe', 10_000_000, false],
+]) {
+  test(`a slow light enable is ${wanted ? 'adopted' : 'cancelled'} when moving from Country to ${destination}`, async () => {
+    const { timers, advance } = fakeTimers();
+    const fc = fakeCamera({ ...BOSTON, height: 10_000_000 });
+    const fm = fakeManager();
+    const gate = Promise.withResolvers();
+    const signals = [];
+    const notices = [];
+    const setEnabled = fm.manager.setEnabled;
+    fm.manager.setEnabled = async (id, next, opts) => {
+      if (id === 'fire-perimeters' && next) {
+        signals.push(opts.signal);
+        await gate.promise;
+        if (opts.signal.aborted) return false;
+      }
+      return setEnabled(id, next, opts);
+    };
+    const ctrl = createSmartLayersController({
+      manager: fm.manager,
+      camera: fc.camera,
+      timers,
+      storage: memoryStorage(),
+      host: { available: (id) => id === 'fire-perimeters' },
+    });
+    ctrl.subscribe(({ type, transition }) => {
+      if (
+        type === 'transition' &&
+        transition.enabled.includes('fire-perimeters')
+      ) {
+        notices.push({
+          band: transition.band,
+          on: fm.manager.isEnabled('fire-perimeters'),
+        });
+        ctrl.notifyToastShown(transition.id);
+      }
+    });
+    await advance(SETTLE_MS);
+    fc.moveTo({ height: 800_000 });
+    await advance(7_000);
+    assert.equal(signals.length, 1);
+    fc.moveTo({ height }, 'moveStart');
+    fc.emit('moveEnd');
+    await advance(7_000);
+    assert.equal(
+      signals.length,
+      1,
+      'one Fire Perimeters enable across both bands',
+    );
+    assert.equal(signals[0].aborted, !wanted);
+    assert.deepEqual(notices, []);
+    gate.resolve();
+    await advance(7_000);
+    assert.equal(fm.manager.isEnabled('fire-perimeters'), wanted);
+    assert.deepEqual(
+      notices,
+      wanted ? [{ band: ctrl.getState().band, on: true }] : [],
+    );
+    ctrl.destroy();
+  });
+}
+
+for (const finishDuringMotion of [true, false]) {
+  test(`a queued heavy cold enable is retained when its predecessor finishes ${finishDuringMotion ? 'during motion' : 'in the next band'}`, async () => {
+    const { timers, advance } = fakeTimers();
+    const fc = fakeCamera({ ...BOSTON, height: 10_000_000 });
+    const fm = fakeManager();
+    const vessels = Promise.withResolvers();
+    const fires = Promise.withResolvers();
+    const starts = [];
+    const setEnabled = fm.manager.setEnabled;
+    fm.manager.setEnabled = async (id, next, opts) => {
+      if (next) {
+        starts.push(id);
+        if (id === 'ais-live-vessels') await vessels.promise;
+        if (id === 'local-firms') await fires.promise;
+        if (opts.signal.aborted) return false;
+      }
+      return setEnabled(id, next, opts);
+    };
+    const ctrl = createSmartLayersController({
+      manager: fm.manager,
+      camera: fc.camera,
+      timers,
+      storage: memoryStorage(),
+      hasShareState: () => true,
+      host: {
+        available: (id) =>
+          ['ais-live-vessels', 'local-firms', 'weather-radar'].includes(id),
+      },
+    });
+    const transitions = [];
+    ctrl.subscribe((event) => {
+      if (event.type === 'transition') {
+        transitions.push(event.transition);
+        ctrl.notifyToastShown(event.transition.id);
+      }
+    });
+    await advance(SETTLE_MS);
+    fc.moveTo({ height: 3_500_000 });
+    await advance(SETTLE_MS);
+    assert.deepEqual(starts, ['ais-live-vessels']);
+    assert.ok(ctrl.isAuto('local-firms'), 'queued behind vessels');
+    assert.deepEqual(transitions, [], 'neither cold enable has succeeded');
+
+    fc.moveTo({ height: 1_000_000 }, 'moveStart');
+    if (finishDuringMotion) {
+      vessels.resolve();
+      await advance(0);
+      assert.deepEqual(
+        starts,
+        ['ais-live-vessels'],
+        'queued fire load waits during motion',
+      );
+    }
+    fc.emit('moveEnd');
+    await advance(SETTLE_MS);
+    if (!finishDuringMotion) {
+      assert.ok(
+        !starts.includes('local-firms'),
+        'kept heavy loads still serialize across runs',
+      );
+      vessels.resolve();
+      await advance(0);
+    }
+    assert.equal(starts.filter((id) => id === 'ais-live-vessels').length, 1);
+    assert.equal(starts.filter((id) => id === 'local-firms').length, 1);
+    assert.ok(ctrl.isAuto('local-firms'));
+    assert.equal(fm.manager.isEnabled('local-firms'), false);
+    assert.equal(
+      transitions.some((t) => t.enabled.includes('local-firms')),
+      false,
+    );
+    const countryToast = transitions.at(-1);
+    assert.ok(countryToast.enabled.includes('weather-radar'));
+
+    fires.resolve();
+    await advance(LONG_DWELL_MS);
+    assert.ok(fm.manager.isEnabled('local-firms'));
+    const announcements = transitions.filter((t) =>
+      t.enabled.includes('local-firms'),
+    );
+    assert.equal(announcements.length, 1);
+    assert.equal(announcements[0].id, countryToast.id);
+    assert.ok(announcements[0].merged);
+    ctrl.destroy();
+  });
+}
+
+test('a heavy cold enable finishing after toast dismissal stays silent', async () => {
+  const { timers, advance } = fakeTimers();
+  const fc = fakeCamera({ ...BOSTON, height: 10_000_000 });
+  const fm = fakeManager();
+  const fires = Promise.withResolvers();
+  const setEnabled = fm.manager.setEnabled;
+  fm.manager.setEnabled = async (id, next, opts) => {
+    if (id === 'local-firms' && next) await fires.promise;
+    return setEnabled(id, next, opts);
+  };
+  const ctrl = createSmartLayersController({
+    manager: fm.manager,
+    camera: fc.camera,
+    timers,
+    storage: memoryStorage(),
+    host: { available: (id) => id === 'earthquakes' || id === 'local-firms' },
+  });
+  const transitions = [];
+  ctrl.subscribe((event) => {
+    if (event.type === 'transition') {
+      transitions.push(event.transition);
+      ctrl.notifyToastShown(event.transition.id);
+    }
+  });
+  await advance(SETTLE_MS);
+  fc.moveTo({ height: 3_500_000 });
+  await advance(SETTLE_MS);
+  assert.deepEqual(
+    transitions.map((t) => t.enabled),
+    [['earthquakes']],
+  );
+  ctrl.notifyToastDismissed(transitions[0].id);
+  fires.resolve();
+  await advance(0);
+  assert.ok(fm.manager.isEnabled('local-firms'));
+  assert.equal(transitions.length, 1);
+  ctrl.destroy();
 });
 
 test('silently retires AUTO layers whose initial fetch fails unavailable, while preserving manual and previously loaded layers', async () => {

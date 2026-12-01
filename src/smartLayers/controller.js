@@ -95,7 +95,7 @@ function orderByPriority(layerIds, bandIndex) {
  * Reads the settled camera height, look-at point and world clock, and turns a
  * bounded set of layers on/off with origin `'smart'`. Never alters a layer the
  * person explicitly turned on or off, never writes durable layer state, and
- * never acts while paused or while the camera is moving or flying.
+ * starts no new loads while paused or while the camera is moving or flying.
  *
  * @param {object} ports
  * @param {object} ports.manager LayerLifecycle-compatible manager.
@@ -148,7 +148,7 @@ export function createSmartLayersController({
   const pendingHydrationEpochs = new Map();
   let localHydrationSeq = 0;
   const nextLocalHydrationToken = () => `local:${++localHydrationSeq}`;
-  // In-flight Smart Layers enables (`id -> evalGen`), per-disable records
+  // Queued or loading Smart Layers enables, per-disable records
   // (including Undo and probe retirements), and recently aborted enables.
   const inFlightSmartEnables = new Map();
   const inFlightDisables = new Set();
@@ -628,20 +628,33 @@ export function createSmartLayersController({
     return activeAbort.signal;
   };
 
-  const abortActiveApply = () => {
+  const cancelEnable = (id) => {
+    const enable = inFlightSmartEnables.get(id);
+    if (!enable) return;
+    inFlightSmartEnables.delete(id);
+    if (pendingHydrationEpochs.get(id) === enable.hydrationToken) {
+      pendingHydrationEpochs.delete(id);
+    }
+    if (dimmedLayerIds.has(id)) cancelDissolve(id, { restoreFull: true });
+    enable.controller.abort('smart-layers-cancelled');
+  };
+
+  const cancelUnwantedEnables = (retiring) => {
+    if (inFlightSmartEnables.size === 0) return;
     const rowsById = new Map(readRows().map((row) => [row.id, row]));
     let ownershipChanged = false;
-    for (const [id, enableGen] of inFlightSmartEnables.entries()) {
-      const row = rowsById.get(id);
-      if (!isRowSettledEnabled(row)) {
+    for (const id of inFlightSmartEnables.keys()) {
+      if (retiring && autoActiveIds.has(id) && !retiring.includes(id)) continue;
+      if (!isRowSettledEnabled(rowsById.get(id))) {
         abortedEnableIds.add(id);
         if (autoActiveIds.delete(id)) ownershipChanged = true;
-        if (lastTransition && lastTransition.evalGen === enableGen) {
-          retractFailedFromTransition(lastTransition.id, id);
-        }
       }
+      cancelEnable(id);
     }
-    inFlightSmartEnables.clear();
+    if (ownershipChanged) emitChange();
+  };
+
+  const abortRun = () => {
     if (activeAbort) {
       try {
         activeAbort.abort('smart-layers-cancelled');
@@ -650,7 +663,11 @@ export function createSmartLayersController({
       }
       activeAbort = null;
     }
-    if (ownershipChanged) emitChange();
+  };
+
+  const abortActiveApply = () => {
+    abortRun();
+    cancelUnwantedEnables();
   };
 
   const clearLongDwellTimer = () => {
@@ -1280,6 +1297,51 @@ export function createSmartLayersController({
     finalizeProbe(currentProbe);
   };
 
+  const loadLayer = async (id, enable) => {
+    cancelDissolve(id, { restoreFull: false });
+    const primedDissolve =
+      canDissolve() && applyLayerOpacity(id, 0, { forEnable: true });
+    if (!primedDissolve && isReducedMotion()) {
+      applyLayerOpacity(id, 1, { forEnable: true });
+    } else if (!primedDissolve && dimmedLayerIds.has(id)) {
+      applyLayerOpacity(id, 1);
+    }
+    let ok = false;
+    try {
+      ok =
+        (await manager?.setEnabled?.(id, true, {
+          origin: SMART_LAYER_ORIGIN,
+          signal: enable.controller.signal,
+        })) !== false;
+    } catch {
+      ok = false;
+    }
+    if (enable.controller.signal.aborted) return false;
+    if (ok && autoActiveIds.has(id)) {
+      hydratedIds.add(id);
+      pendingHydrationEpochs.delete(id);
+      abortedEnableIds.delete(id);
+      if (primedDissolve && canDissolve() && !hasInFlightDisable(id)) {
+        void runDissolve(id, 0, 1, ENABLE_DISSOLVE_MS, { mode: 'in' });
+      } else if (dimmedLayerIds.has(id)) {
+        applyLayerOpacity(id, 1);
+      }
+      emitChange();
+      return true;
+    }
+    inFlightSmartEnables.delete(id);
+    if (dimmedLayerIds.has(id)) applyLayerOpacity(id, 1);
+    if (!isLayerEnabledOrEnabling(id)) autoActiveIds.delete(id);
+    if (pendingHydrationEpochs.get(id) === enable.hydrationToken) {
+      pendingHydrationEpochs.delete(id);
+    }
+    if (!ok && !sessionLockedOn.has(id)) {
+      cooldown.set(id, timers.now() + RETRY_COOLDOWN_MS);
+    }
+    emitChange();
+    return false;
+  };
+
   const applyPlan = async ({
     plan,
     run,
@@ -1301,6 +1363,7 @@ export function createSmartLayersController({
     }
 
     const signal = ensureAbortSignal();
+    cancelUnwantedEnables(plan.retire);
     const retired = [];
     if (!includeLongDwell) run.stage1Retiring = true;
 
@@ -1456,22 +1519,16 @@ export function createSmartLayersController({
             })
           : plan;
 
+      if (freshPlan !== plan) cancelUnwantedEnables(freshPlan.retire);
       const maxAuto = MAX_AUTO[readProfile()] ?? MAX_AUTO.desktop;
       let availableSlots = Math.max(0, maxAuto - autoActiveIds.size);
 
-      const startedEnableIds = [];
-      const failedEnableIds = new Set();
+      const readyEnableIds = new Set();
       const enablePromises = [];
-      let announced = false;
+      let initialFlushDone = false;
       let flushTimer = null;
 
-      const flushAnnouncement = () => {
-        if (announced) return;
-        announced = true;
-        if (flushTimer != null) {
-          timers.clearTimeout(flushTimer);
-          flushTimer = null;
-        }
+      const announceChanges = (enabledIds, retiredIds, late = false) => {
         if (
           destroyed ||
           evalGen !== generation ||
@@ -1484,15 +1541,27 @@ export function createSmartLayersController({
         ) {
           return;
         }
-        const announcedEnabled = startedEnableIds.filter(
-          (id) => !failedEnableIds.has(id) && autoActiveIds.has(id),
-        );
-        if (announcedEnabled.length === 0 && retired.length === 0) return;
+        const announcedEnabled = [];
+        for (const id of enabledIds) {
+          if (inFlightSmartEnables.get(id)?.run !== run) continue;
+          inFlightSmartEnables.delete(id);
+          retireAutoUnavailableLayers(id);
+          if (autoActiveIds.has(id)) announcedEnabled.push(id);
+        }
+        // A slow completion can create the first notice or update a live one.
+        // Once its notice is dismissed it has no remaining Undo target.
+        if (
+          late &&
+          run.transitionId != null &&
+          activeToastTransitionId !== run.transitionId
+        )
+          return;
+        if (announcedEnabled.length === 0 && retiredIds.length === 0) return;
 
         const isSilentCoverageRetire =
           trigger === 'pan' &&
           announcedEnabled.length === 0 &&
-          retired.length > 0 &&
+          retiredIds.length > 0 &&
           run.transitionId == null;
         const toastAllowed =
           allowToast &&
@@ -1508,7 +1577,7 @@ export function createSmartLayersController({
           nextBandValue,
           nextTimeMode,
           enabled: announcedEnabled,
-          retired,
+          retired: retiredIds,
           allowToast: toastAllowed,
           mergeWithId: run.transitionId,
           isSilentCoverageRetire,
@@ -1519,135 +1588,84 @@ export function createSmartLayersController({
         emitChange();
       };
 
-      // 3. Launch admitted enables: light/warm layers start concurrently while
-      // heavy cold hydrates (> LIGHT_FLOOR_MB) serialize on `run.heavyColdChain`
-      // (both within one stage and across Stage 1 -> Stage 2) so large initial
-      // loads never pile up on the main thread in a single frame. A 0 ms flush
-      // still publishes the toast immediately after synchronous/microtask guards run.
+      const flushAnnouncement = () => {
+        if (initialFlushDone) return;
+        initialFlushDone = true;
+        if (flushTimer != null) {
+          timers.clearTimeout(flushTimer);
+          flushTimer = null;
+        }
+        announceChanges(readyEnableIds, retired);
+      };
+
+      // Reattach kept enables first so the new heavy queue waits for any
+      // surviving cold load. Stage 2 shares Stage 1's queue and observers.
+      const enables = [];
+      for (const [id, enable] of inFlightSmartEnables) {
+        if (enable.run !== run) enables.push([id, enable]);
+      }
       for (const id of freshPlan.enable) {
         if (availableSlots <= 0) break;
         if (sessionLockedOff.has(id) || sessionLockedOn.has(id)) continue;
         if (autoActiveIds.has(id) || isLayerEnabledOrEnabling(id)) continue;
         availableSlots -= 1;
-        const isHeavyCold =
-          !hydratedIds.has(id) && costMbOf(id) > LIGHT_FLOOR_MB;
+        const enable = {
+          controller: new AbortController(),
+          hydrationToken: nextLocalHydrationToken(),
+          heavyCold: !hydratedIds.has(id) && costMbOf(id) > LIGHT_FLOOR_MB,
+          run: null,
+          promise: null,
+        };
         autoActiveIds.add(id);
         abortedEnableIds.delete(id);
-        inFlightSmartEnables.set(id, evalGen);
-        const hydrationToken = nextLocalHydrationToken();
-        pendingHydrationEpochs.set(id, hydrationToken);
-        startedEnableIds.push(id);
+        inFlightSmartEnables.set(id, enable);
+        pendingHydrationEpochs.set(id, enable.hydrationToken);
+        enables.push([id, enable]);
         emitChange();
+      }
 
+      for (const [id, enable] of enables) {
+        enable.run = run;
+        const isCurrent = () =>
+          !signal.aborted &&
+          !enable.controller.signal.aborted &&
+          enable.run === run &&
+          evalGen === generation &&
+          !cameraMoving &&
+          camera?.flying !== true;
         const runEnable = async () => {
-          if (
-            destroyed ||
-            evalGen !== generation ||
-            !smartEnabled ||
-            signal.aborted ||
-            isPaused() ||
-            isClearAllActive() ||
-            cameraMoving ||
-            camera?.flying === true ||
-            !autoActiveIds.has(id) ||
-            sessionLockedOff.has(id) ||
-            sessionLockedOn.has(id) ||
-            pendingHydrationEpochs.get(id) !== hydrationToken
-          ) {
-            if (inFlightSmartEnables.get(id) === evalGen) {
-              inFlightSmartEnables.delete(id);
-            }
-            if (!isLayerEnabledOrEnabling(id)) autoActiveIds.delete(id);
-            if (pendingHydrationEpochs.get(id) === hydrationToken) {
-              pendingHydrationEpochs.delete(id);
-            }
-            emitChange();
-            return;
-          }
-          cancelDissolve(id, { restoreFull: false });
-          const primedDissolve = canDissolve()
-            ? applyLayerOpacity(id, 0, { forEnable: true })
-            : false;
-          if (!primedDissolve && isReducedMotion()) {
-            applyLayerOpacity(id, 1, { forEnable: true });
-          } else if (!primedDissolve && dimmedLayerIds.has(id)) {
-            applyLayerOpacity(id, 1);
-          }
-          let ok = false;
-          try {
-            ok =
-              (await manager?.setEnabled?.(id, true, {
-                origin: SMART_LAYER_ORIGIN,
-                signal,
-              })) !== false;
-          } catch {
-            ok = false;
-          }
-          if (inFlightSmartEnables.get(id) === evalGen) {
-            inFlightSmartEnables.delete(id);
-          }
-          if (
-            destroyed ||
-            evalGen !== generation ||
-            !smartEnabled ||
-            signal.aborted
-          ) {
-            if (primedDissolve && dimmedLayerIds.has(id)) {
-              applyLayerOpacity(id, 1);
-            }
-            if (!ok) {
-              if (
-                !inFlightSmartEnables.has(id) &&
-                !isLayerEnabledOrEnabling(id)
-              ) {
-                autoActiveIds.delete(id);
-              }
-              if (pendingHydrationEpochs.get(id) === hydrationToken) {
-                pendingHydrationEpochs.delete(id);
-              }
+          // Motion invalidates this queue. The settled plan takes ownership
+          // of retained records, including work that has not yet started.
+          if (!isCurrent()) return;
+
+          if (!enable.promise) {
+            if (
+              destroyed ||
+              !smartEnabled ||
+              isPaused() ||
+              isClearAllActive() ||
+              !autoActiveIds.has(id) ||
+              sessionLockedOff.has(id) ||
+              sessionLockedOn.has(id) ||
+              pendingHydrationEpochs.get(id) !== enable.hydrationToken
+            ) {
+              cancelEnable(id);
+              if (!isLayerEnabledOrEnabling(id)) autoActiveIds.delete(id);
               emitChange();
+              return;
             }
-            return;
+            enable.promise = loadLayer(id, enable);
           }
-          if (ok && autoActiveIds.has(id)) {
-            hydratedIds.add(id);
-            pendingHydrationEpochs.delete(id);
-            abortedEnableIds.delete(id);
-            emitChange();
-            retireAutoUnavailableLayers(id);
-            if (
-              primedDissolve &&
-              canDissolve() &&
-              autoActiveIds.has(id) &&
-              !hasInFlightDisable(id)
-            ) {
-              void runDissolve(id, 0, 1, ENABLE_DISSOLVE_MS, { mode: 'in' });
-            } else if (dimmedLayerIds.has(id)) {
-              applyLayerOpacity(id, 1);
-            }
-          } else if (!ok) {
-            if (primedDissolve && dimmedLayerIds.has(id)) {
-              applyLayerOpacity(id, 1);
-            }
-            failedEnableIds.add(id);
-            if (
-              !inFlightSmartEnables.has(id) &&
-              !isLayerEnabledOrEnabling(id)
-            ) {
-              autoActiveIds.delete(id);
-            }
-            if (pendingHydrationEpochs.get(id) === hydrationToken) {
-              pendingHydrationEpochs.delete(id);
-            }
-            if (!signal.aborted && !sessionLockedOn.has(id)) {
-              cooldown.set(id, timers.now() + RETRY_COOLDOWN_MS);
-            }
-            if (announced) retractFailedFromTransition(run.transitionId, id);
-            emitChange();
+          const ok = await enable.promise;
+          if (!ok || !isCurrent()) return;
+          if (!initialFlushDone) {
+            readyEnableIds.add(id);
+          } else {
+            announceChanges([id], [], true);
           }
         };
 
-        if (isHeavyCold) {
+        if (enable.heavyCold) {
           const chained = run.heavyColdChain.then(runEnable);
           run.heavyColdChain = chained.catch(() => {});
           enablePromises.push(chained);
@@ -1656,7 +1674,7 @@ export function createSmartLayersController({
         }
       }
 
-      if (startedEnableIds.length > 0 || retired.length > 0) {
+      if (enablePromises.length > 0 || retired.length > 0) {
         flushTimer = timers.setTimeout(flushAnnouncement, 0);
       }
 
@@ -2085,7 +2103,7 @@ export function createSmartLayersController({
       generation += 1;
       clearSettleTimers();
       invalidateProbe();
-      abortActiveApply();
+      abortRun();
       return;
     }
     if (kind === 'moveEnd') {
@@ -2095,7 +2113,7 @@ export function createSmartLayersController({
         return;
       }
       generation += 1;
-      abortActiveApply();
+      abortRun();
       const quietAlreadyMs = hadStart ? MOVE_END_WAIT_MS : 0;
       const now = timers.now();
       scheduleSettle('camera', {
@@ -2119,7 +2137,7 @@ export function createSmartLayersController({
         return;
       }
       generation += 1;
-      abortActiveApply();
+      abortRun();
       scheduleSettle('camera', {
         delayMs: SETTLE_MS,
         activityAt: timers.now(),
@@ -2133,7 +2151,7 @@ export function createSmartLayersController({
       return;
     }
     generation += 1;
-    abortActiveApply();
+    abortRun();
     lastActivityAt = timers.now();
     if (cameraMoving) {
       // Motion is still active; wait for `moveEnd` rather than settling early.
@@ -2213,7 +2231,7 @@ export function createSmartLayersController({
       generation += 1;
       clearLongDwellTimer();
       invalidateProbe();
-      abortActiveApply();
+      abortRun();
       pendingTimeMode = target;
       lastActivityAt = timers.now();
       void evaluate('time');
@@ -2384,7 +2402,7 @@ export function createSmartLayersController({
     pendingResumeAutoIds.delete(layerId);
     startupOwnedIds.delete(layerId);
     abortedEnableIds.delete(layerId);
-    inFlightSmartEnables.delete(layerId);
+    cancelEnable(layerId);
     deleteUndoAborted(layerId);
 
     let lockChanged = false;
@@ -2476,6 +2494,7 @@ export function createSmartLayersController({
         cancelDissolve(layerId, { restoreFull: true });
         if (enabled === false) {
           syncPause({ pausingOffLayerId: layerId });
+          cancelEnable(layerId);
           pendingHydrationEpochs.delete(layerId);
           deleteUndoAborted(layerId);
           if (

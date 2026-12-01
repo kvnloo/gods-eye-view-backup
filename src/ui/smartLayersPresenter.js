@@ -20,18 +20,9 @@ const BAND_LABEL_KEYS = Object.freeze([
   msg('District view'),
 ]);
 
-const TOAST_LAYER_NAME_KEYS = Object.freeze({
-  earthquakes: msg('Earthquakes'),
-  'weather-radar': msg('Weather Radar'),
-  transit: msg('Live Transit'),
-  'air-quality': msg('Air Quality'),
-  traffic: msg('Live Traffic'),
-});
-
+/** A layer as the Data Layers panel names it, so the notice and the panel agree. */
 function toastLayerName(id) {
-  return Object.hasOwn(TOAST_LAYER_NAME_KEYS, id)
-    ? t(TOAST_LAYER_NAME_KEYS[id])
-    : panelLayerName(id);
+  return panelLayerName(id);
 }
 
 function formatLayerList(layerIds, maxNamed = MAX_NAMED_LAYERS) {

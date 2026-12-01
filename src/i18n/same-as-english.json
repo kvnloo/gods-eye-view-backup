@@ -537,7 +537,8 @@
     "{value} FPM",
     "{value} M",
     "smart layers|AUTO",
-    "{layers} +{count}"
+    "{layers} +{count}",
+    "view band|CONTINENTAL"
   ],
   "fr": [
     "1 min/s",
@@ -817,7 +818,8 @@
     "{value} FPM",
     "{value} M",
     "smart layers|AUTO",
-    "{layers} +{count}"
+    "{layers} +{count}",
+    "view band|GLOBE"
   ],
   "it": [
     "1 min/s",
@@ -1382,7 +1384,8 @@
     "{value} FPM",
     "{value} M",
     "smart layers|AUTO",
-    "{layers} +{count}"
+    "{layers} +{count}",
+    "view band|CONTINENTAL"
   ],
   "ru": [
     "1900–1945",

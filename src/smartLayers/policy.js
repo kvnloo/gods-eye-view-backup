@@ -1,20 +1,12 @@
 import { covers } from './coverage.js';
 
+import { VIEW_BAND_BOUNDS_M, VIEW_BAND_IDS } from '../data/viewBands.js';
+
 /** Band boundary altitudes in metres: G0/G1, G1/G2, G2/G3, G3/G4, G4/G5, G5/G6. */
-export const BOUNDS_M = Object.freeze([
-  7_000_000, 2_400_000, 800_000, 120_000, 45_000, 8_000,
-]);
+export const BOUNDS_M = VIEW_BAND_BOUNDS_M;
 
 /** Stable analytics gradation ids matching each band index 0..6. */
-export const BAND_IDS = Object.freeze([
-  'globe',
-  'continental',
-  'country',
-  'regional',
-  'metro',
-  'city',
-  'district',
-]);
+export const BAND_IDS = VIEW_BAND_IDS;
 
 export const HYSTERESIS = 0.12;
 

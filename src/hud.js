@@ -17,6 +17,7 @@
  *
  * Color theming is driven by the active shader mode via CSS custom properties.
  */
+import { viewBandIndex } from './data/viewBands.js';
 import { applicationServices } from './services/application.js';
 
 import { toDegrees, toRadians } from './geo/index.js';
@@ -190,19 +191,23 @@ function summaryForbiddenWords(context) {
   ];
 }
 
-/** The name shown for a _viewBand() id. */
+/** The name shown for each band of the shared zoom ladder (data/viewBands.js). */
 function viewBandLabel(band) {
   switch (band) {
-    case 'STREET':
-      return t('STREET', { context: 'view band' });
-    case 'CITY':
+    case 6:
+      return t('DISTRICT', { context: 'view band' });
+    case 5:
       return t('CITY', { context: 'view band' });
-    case 'METRO':
+    case 4:
       return t('METRO', { context: 'view band' });
-    case 'REGIONAL':
+    case 3:
       return t('REGIONAL', { context: 'view band' });
+    case 2:
+      return t('COUNTRY', { context: 'view band' });
+    case 1:
+      return t('CONTINENTAL', { context: 'view band' });
     default:
-      return t('GLOBAL', { context: 'view band' });
+      return t('GLOBE', { context: 'view band' });
   }
 }
 
@@ -871,16 +876,13 @@ export class IntelHUD {
   }
 
   /**
-   * Classify the camera altitude into a named observation band.
+   * The camera altitude's band on the shared zoom ladder (0 Globe .. 6
+   * District), the bands Smart Layers and its notices name.
    * @param {number} altM - Camera altitude in meters.
-   * @returns {'STREET'|'CITY'|'METRO'|'REGIONAL'|'GLOBAL'} Band label.
+   * @returns {number} Band index.
    */
   _viewBand(altM) {
-    if (altM < 1200) return 'STREET';
-    if (altM < 5000) return 'CITY';
-    if (altM < 30000) return 'METRO';
-    if (altM < 250000) return 'REGIONAL';
-    return 'GLOBAL';
+    return viewBandIndex(altM);
   }
 
   /**

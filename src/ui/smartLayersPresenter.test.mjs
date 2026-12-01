@@ -77,7 +77,7 @@ test('formatSmartLayersToast formats on, off, both, shared 3-name cap, accepted 
       enabled: ['earthquakes'],
       retired: [],
     }),
-    'Continental view · Earthquakes on',
+    'Continental view · Earthquakes (24h) on',
   );
   assert.equal(
     formatSmartLayersToast({
@@ -85,7 +85,7 @@ test('formatSmartLayersToast formats on, off, both, shared 3-name cap, accepted 
       enabled: ['weather-radar'],
       retired: [],
     }),
-    'Country view · Weather Radar on',
+    'Country view · Rain radar on',
   );
   assert.equal(
     formatSmartLayersToast({
@@ -93,7 +93,7 @@ test('formatSmartLayersToast formats on, off, both, shared 3-name cap, accepted 
       enabled: ['transit', 'air-quality'],
       retired: ['earthquakes'],
     }),
-    'Metro view · Live Transit, Air Quality on · Earthquakes off',
+    'Metro view · Transit, Air quality on · Earthquakes (24h) off',
   );
   assert.equal(
     formatSmartLayersToast({
@@ -101,7 +101,7 @@ test('formatSmartLayersToast formats on, off, both, shared 3-name cap, accepted 
       enabled: ['traffic'],
       retired: [],
     }),
-    'District view · Live Traffic on',
+    'District view · Street Traffic on',
   );
   assert.equal(
     formatSmartLayersToast({
@@ -109,7 +109,7 @@ test('formatSmartLayersToast formats on, off, both, shared 3-name cap, accepted 
       enabled: [],
       retired: ['earthquakes'],
     }),
-    'Globe view · Earthquakes off',
+    'Globe view · Earthquakes (24h) off',
   );
   assert.equal(
     formatSmartLayersToast({
@@ -126,7 +126,7 @@ test('formatSmartLayersToast formats on, off, both, shared 3-name cap, accepted 
       enabled: ['weather-radar', 'fire-perimeters', 'earthquakes'],
       retired: ['satellites'],
     }),
-    'Regional view · Weather Radar, Fire Perimeters +1 on · Satellites off',
+    'Regional view · Rain radar, Fire Perimeters +1 on · Satellites off',
   );
   assert.equal(
     formatSmartLayersToast({
@@ -134,7 +134,7 @@ test('formatSmartLayersToast formats on, off, both, shared 3-name cap, accepted 
       enabled: ['bikeshare', 'cctv', 'air-quality', 'weather-radar'],
       retired: [],
     }),
-    'City view · Bike Share, Cameras, Air Quality +1 on',
+    'City view · Bike Share, Cameras, Air quality +1 on',
   );
   assert.equal(
     formatSmartLayersToast({
@@ -142,7 +142,7 @@ test('formatSmartLayersToast formats on, off, both, shared 3-name cap, accepted 
       enabled: [],
       retired: ['flights', 'ais-live-vessels', 'earthquakes'],
     }),
-    'Replay · Live Flights, Live Vessels, Earthquakes off',
+    'Replay · Live Flights, Live Vessels, Earthquakes (24h) off',
   );
 });
 
@@ -252,7 +252,7 @@ test('presenter waits up to 2.5 s for another toast, suppresses in clean view, a
   });
   await nextTick();
   assert.equal(statusStore.toast.visible, true);
-  assert.equal(statusStore.toast.text, 'Continental view · Earthquakes on');
+  assert.equal(statusStore.toast.text, 'Continental view · Earthquakes (24h) on');
   document.body.classList.add('ui-clean-view');
   presenter.syncSuppression();
   await nextTick();
@@ -392,7 +392,7 @@ test('R3 #11: queued transition behind another toast merges follow-up batches in
   assert.equal(statusStore.toast.visible, true);
   assert.match(statusStore.toast.text, /^District view · /);
   assert.match(statusStore.toast.text, /Satellites \+1 off$/);
-  assert.match(statusStore.toast.text, /Live Traffic, Live Transit \+2 on/);
+  assert.match(statusStore.toast.text, /Street Traffic, Transit \+2 on/);
 
   // Clicking Undo reverses EVERY layer from BOTH stage 1 and stage 2 + restores Satellites!
   statusStore.toast.action.run();

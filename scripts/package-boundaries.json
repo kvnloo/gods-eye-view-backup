@@ -6186,7 +6186,8 @@
       "src/ui/stores/smartLayers.js",
       "src/ui/smartLayersPresenter.js",
       "src/data/spotlight.js",
-      "src/data/worldHierarchy.js"
+      "src/data/worldHierarchy.js",
+      "src/data/viewBands.js"
     ],
     "external": [
       "hls.js",

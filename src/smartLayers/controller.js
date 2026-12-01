@@ -845,6 +845,15 @@ export function createSmartLayersController({
       lastTransition != null &&
       lastTransition.id === mergeWithId &&
       activeToastTransitionId === mergeWithId;
+    // A zoom that only turns layers off says nothing: something leaving the
+    // screen needs no notice, and the AUTO chips keep the record. A live /
+    // replay switch still names what it turned off.
+    allowToast =
+      allowToast &&
+      (canMerge ||
+        orderedEnabled.length > 0 ||
+        trigger === 'time' ||
+        trigger === 'switch_on');
 
     let transition;
     if (canMerge) {
@@ -2069,6 +2078,12 @@ export function createSmartLayersController({
     // off so toggling back on never acts mid-motion or stalls after moveEnd.
     const hadStart = sawMoveStart;
     if (kind === 'moveStart') {
+      // The notice describes the view the camera just left: it goes as soon
+      // as the camera moves, and nothing merges into it afterwards.
+      if (activeToastTransitionId != null) {
+        activeToastTransitionId = null;
+        notify({ type: 'hide-toast' });
+      }
       cameraMoving = true;
       sawMoveStart = true;
       suppressNextResumeEval = false;

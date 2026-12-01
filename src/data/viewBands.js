@@ -37,3 +37,44 @@ export function viewBandIndex(altitudeM) {
     band += 1;
   return band;
 }
+
+/** Hysteresis around each bound, shared by every reader of the band. */
+export const VIEW_BAND_HYSTERESIS = 0.12;
+
+/**
+ * The band for a camera height (metres) with no history: nominal boundaries.
+ * Returns `null` when `heightM` is not a valid height.
+ * @param {number} heightM
+ * @returns {number|null}
+ */
+export function bandFor(heightM) {
+  if (typeof heightM !== 'number' || Number.isNaN(heightM)) return null;
+  const band = VIEW_BAND_BOUNDS_M.findIndex((bound) => heightM >= bound);
+  return band === -1 ? VIEW_BAND_BOUNDS_M.length : band;
+}
+
+/**
+ * The band after a camera height reading, applying the shared hysteresis
+ * from the previous band, so a view near a bound keeps one name everywhere.
+ * @param {number|null|undefined} current
+ * @param {number} heightM
+ * @returns {number|null}
+ */
+export function nextBand(current, heightM) {
+  if (typeof heightM !== 'number' || Number.isNaN(heightM))
+    return current ?? null;
+  if (current == null) return bandFor(heightM);
+  let band = current;
+  while (
+    band < VIEW_BAND_BOUNDS_M.length &&
+    heightM < Math.round(VIEW_BAND_BOUNDS_M[band] * (1 - VIEW_BAND_HYSTERESIS))
+  )
+    band += 1;
+  while (
+    band > 0 &&
+    heightM >
+      Math.round(VIEW_BAND_BOUNDS_M[band - 1] * (1 + VIEW_BAND_HYSTERESIS))
+  )
+    band -= 1;
+  return band;
+}

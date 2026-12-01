@@ -17,7 +17,7 @@
  *
  * Color theming is driven by the active shader mode via CSS custom properties.
  */
-import { viewBandIndex } from './data/viewBands.js';
+import { nextBand } from './data/viewBands.js';
 import { applicationServices } from './services/application.js';
 
 import { toDegrees, toRadians } from './geo/index.js';
@@ -882,7 +882,9 @@ export class IntelHUD {
    * @returns {number} Band index.
    */
   _viewBand(altM) {
-    return viewBandIndex(altM);
+    // The shared band with its hysteresis, as Smart Layers and Context track it.
+    this._band = nextBand(this._band ?? null, altM) ?? 0;
+    return this._band;
   }
 
   /**

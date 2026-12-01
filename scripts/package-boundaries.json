@@ -469,7 +469,8 @@
       "src/ui/kit/UiSwitch.vue",
       "src/ui/stores/smartLayers.js",
       "src/ui/views/panels/SmartLayersSwitch.vue",
-      "src/data/spotlight.js"
+      "src/data/spotlight.js",
+      "src/data/viewBands.js"
     ],
     "external": ["vue", "pinia", "vue-i18n", "pbf", "@mapbox/vector-tile"]
   },
@@ -1989,7 +1990,8 @@
       "src/reducedMotion.js",
       "src/data/units.js",
       "src/cockpitNearby.js",
-      "src/ui/cockpitNearby.js"
+      "src/ui/cockpitNearby.js",
+      "src/data/viewBands.js"
     ],
     "external": [
       "cesium",

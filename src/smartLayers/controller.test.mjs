@@ -6170,3 +6170,66 @@ test('a CCTV probe that times out and cannot retire leaves the layer visible, ne
   assert.equal(alphas.at(-1), 1, 'and visible');
   ctrl.destroy();
 });
+
+test('calm notices: a zoom that only turns layers off says nothing, and a notice goes when the camera moves', async () => {
+  const { timers, advance } = fakeTimers();
+  const fm = fakeManager({
+    enabled: ['flights', 'satellites', 'ais-live-vessels'],
+  });
+  const fc = fakeCamera({ ...BOSTON, height: 10_000_000 });
+  const events = [];
+  const ctrl = createSmartLayersController({
+    manager: fm.manager,
+    camera: fc.camera,
+    timers,
+    storage: memoryStorage(),
+    startLayerIds: ['flights', 'satellites', 'ais-live-vessels'],
+  });
+  ctrl.subscribe((e) => {
+    if (e.type === 'transition' || e.type === 'hide-toast') events.push(e);
+  });
+  await advance(SETTLE_MS);
+  // Down to Continental: layers arrive and are announced.
+  fc.moveTo({ height: 3_500_000 });
+  await advance(SETTLE_MS + LONG_DWELL_MS);
+  await advance(10);
+  const arrived = events.filter((e) => e.type === 'transition');
+  assert.ok(arrived.length >= 1, 'arrivals are announced');
+  assert.ok(arrived.at(-1).transition.enabled.length > 0);
+  // As the presenter does when it shows the notice.
+  ctrl.notifyToastQueued(arrived.at(-1).transition.id);
+  ctrl.notifyToastShown?.(arrived.at(-1).transition.id);
+  // The camera moves again: the notice for the view it left goes at once.
+  events.length = 0;
+  fc.moveTo({ height: 3_400_000 }, 'moveStart');
+  assert.deepEqual(
+    events.map((e) => e.type),
+    ['hide-toast'],
+  );
+  // Back up to Globe: Continental's layers retire, and nothing is announced.
+  events.length = 0;
+  fc.moveTo({ height: 12_000_000 });
+  fc.emit('moveEnd');
+  await advance(SETTLE_MS + LONG_DWELL_MS + 600);
+  await advance(10);
+  assert.ok(
+    ctrl
+      .getState()
+      .autoActiveIds.every((id) =>
+        [
+          'flights',
+          'satellites',
+          'ais-live-vessels',
+          'military',
+          'weather-cyclones',
+        ].includes(id),
+      ),
+    `Continental-only layers retired: ${ctrl.getState().autoActiveIds}`,
+  );
+  assert.equal(
+    events.filter((e) => e.type === 'transition').length,
+    0,
+    'a retire-only zoom is silent',
+  );
+  ctrl.destroy();
+});

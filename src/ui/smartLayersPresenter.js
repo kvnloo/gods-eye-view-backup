@@ -6,7 +6,7 @@ import { useStatusStore } from './stores/status.js';
 import { createToast } from './toast.js';
 import { applicationPinia } from './vueRuntime.js';
 
-const SMART_TOAST_DURATION_MS = 7_000;
+const SMART_TOAST_DURATION_MS = 4_000;
 const OTHER_TOAST_WAIT_MS = 2_500;
 const MAX_NAMED_LAYERS = 3;
 
@@ -92,7 +92,7 @@ export function formatSmartLayersToast(transition) {
 
 /**
  * Bind a Smart Layers controller to the Pinia store, the Data Layers panel's
- * `AUTO` chips, and the 7 s action toast with Undo.
+ * `AUTO` chips, and the 4 s action toast with Undo (hidden when the camera moves).
  *
  * @param {object} options
  * @param {object} options.controller Controller from `createSmartLayersController`.

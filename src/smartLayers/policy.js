@@ -1,6 +1,14 @@
 import { covers } from './coverage.js';
 
-import { VIEW_BAND_BOUNDS_M, VIEW_BAND_IDS } from '../data/viewBands.js';
+import {
+  VIEW_BAND_BOUNDS_M,
+  VIEW_BAND_HYSTERESIS,
+  VIEW_BAND_IDS,
+  bandFor,
+  nextBand,
+} from '../data/viewBands.js';
+
+export { bandFor, nextBand };
 
 /** Band boundary altitudes in metres: G0/G1, G1/G2, G2/G3, G3/G4, G4/G5, G5/G6. */
 export const BOUNDS_M = VIEW_BAND_BOUNDS_M;
@@ -8,7 +16,7 @@ export const BOUNDS_M = VIEW_BAND_BOUNDS_M;
 /** Stable analytics gradation ids matching each band index 0..6. */
 export const BAND_IDS = VIEW_BAND_IDS;
 
-export const HYSTERESIS = 0.12;
+export const HYSTERESIS = VIEW_BAND_HYSTERESIS;
 
 export const SETTLE_MS = 1_300;
 export const LONG_DWELL_MS = 2_600;
@@ -243,45 +251,6 @@ export function costMbOf(layerId) {
   return Object.hasOwn(LAYER_COST_MB, layerId)
     ? LAYER_COST_MB[layerId]
     : UNKNOWN_LAYER_COST_MB;
-}
-
-/**
- * The band for a camera height (metres) with no history: nominal boundaries.
- * Returns `null` when `heightM` is not a valid height.
- *
- * @param {number} heightM
- * @returns {number|null}
- */
-export function bandFor(heightM) {
-  if (typeof heightM !== 'number' || Number.isNaN(heightM)) return null;
-  const band = BOUNDS_M.findIndex((bound) => heightM >= bound);
-  return band === -1 ? BOUNDS_M.length : band;
-}
-
-/**
- * The band after a camera height reading, applying ±12 % hysteresis from the
- * previous band.
- *
- * @param {number|null|undefined} current
- * @param {number} heightM
- * @returns {number|null}
- */
-export function nextBand(current, heightM) {
-  if (typeof heightM !== 'number' || Number.isNaN(heightM))
-    return current ?? null;
-  if (current == null) return bandFor(heightM);
-  let band = current;
-  while (
-    band < BOUNDS_M.length &&
-    heightM < Math.round(BOUNDS_M[band] * (1 - HYSTERESIS))
-  )
-    band += 1;
-  while (
-    band > 0 &&
-    heightM > Math.round(BOUNDS_M[band - 1] * (1 + HYSTERESIS))
-  )
-    band -= 1;
-  return band;
 }
 
 /**

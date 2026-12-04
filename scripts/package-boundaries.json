@@ -5216,8 +5216,6 @@
       "src/app/atmosphereCompat.js",
       "src/app/catalog.js",
       "src/app/constructCatalog.js",
-      "src/app/sourceComposition.js",
-      "src/userLayers/index.js",
       "src/app/controls.js",
       "src/app/data.js",
       "src/app/embed.js",
@@ -6852,7 +6850,8 @@
       "src/ui/dataAge.js",
       "src/ui/ageTick.js",
       "src/layers/flights/trackedCues.js",
-      "src/ui/worldAgeWatch.js"
+      "src/ui/worldAgeWatch.js",
+      "src/userLayers/index.js"
     ],
     "external": [
       "@jtarrio/signals",
@@ -6893,18 +6892,6 @@
       "src/app/catalog.js",
       "src/app/constructCatalog.js",
       "src/app/layers/airQuality.js",
-      "src/app/sourceComposition.js",
-      "src/layers/wind/index.js",
-      "src/layers/wind/model.js",
-      "src/layers/wind/fields.js",
-      "src/layers/wind/streamlines.js",
-      "src/layers/wind/gpuRendering.js",
-      "src/layers/wind/relief.js",
-      "src/layers/wind/inspection.js",
-      "src/layers/wind/presentation.js",
-      "src/layers/wind/rendering.js",
-      "src/layers/weather/rasterTiles.js",
-      "src/userLayers/index.js",
       "src/app/layers/aisLiveVessels.js",
       "src/app/layers/alprCameras.js",
       "src/app/layers/bikeshare.js",
@@ -7865,7 +7852,8 @@
       "src/ui/dataAge.js",
       "src/cockpitSubjects.js",
       "src/ui/ageTick.js",
-      "src/layers/flights/trackedCues.js"
+      "src/layers/flights/trackedCues.js",
+      "src/userLayers/index.js"
     ],
     "external": [
       "@jtarrio/signals",

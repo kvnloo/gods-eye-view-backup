@@ -265,6 +265,8 @@ export function createRecentImageryLayer({
   const preferTenMetre = () => !_detailManual && tenMetreBox();
   let _showUnavailable = false;
   let _focusKey = null;
+  /** Focus the strip set while START HERE waited; the first pick may move it. */
+  let _waitFocusKey = null;
   let _visible = { first: 0, last: 5 };
 
   let _mode = 'image';
@@ -468,6 +470,7 @@ export function createRecentImageryLayer({
       }
     }
     _focusKey = best.key;
+    if (siteWaiting()) _waitFocusKey = best.key;
   }
 
   const rank = (list) =>
@@ -501,7 +504,9 @@ export function createRecentImageryLayer({
     const ranked = rank(sourcedCandidates());
     if (!ranked.candidate) return;
     const key = ranked.candidate.key;
-    if (!_focusKey || _focusKey === emptyKey) _focusKey = key;
+    if (!_focusKey || _focusKey === emptyKey || _focusKey === _waitFocusKey)
+      _focusKey = key;
+    _waitFocusKey = null;
     if (!previewSlot() || activeSlotOf(key)) return;
     _auto = { key, reason: ranked.reason, certain: ranked.certain };
     if (drapable(candidateFor(key))) _previewKey = key;
@@ -912,6 +917,13 @@ export function createRecentImageryLayer({
     return pool.filter((c) => keys.has(c.key));
   }
 
+  /** An older day the look-back may list is still being measured. */
+  const lookbackMeasuring = () =>
+    lookbackToMeasure().some((candidate) => {
+      const { status } = siteOf(candidate);
+      return status === 'unknown' || status === 'loading';
+    });
+
   /**
    * Measure cloud over the box: START HERE's days first, then every 10 m
    * day under a Max cloud limit and the look-back's, then the strip's
@@ -984,6 +996,7 @@ export function createRecentImageryLayer({
       setOlderDays(clearOlderDays(_lookbackAnswer.candidates));
     if (_answered && !_searching && windowClear() !== _windowClear)
       reconsiderLookback();
+    dropHiddenPreview();
     if (!_autoHeld) updateAutoPreview();
     syncRender();
     requestThumbnails();
@@ -992,6 +1005,7 @@ export function createRecentImageryLayer({
 
   function resetCatalog() {
     _answered = false;
+    _waitFocusKey = null;
     clearSiteWait();
     _siteWaitOver = false;
     _s2Cutoff = null;
@@ -1062,7 +1076,7 @@ export function createRecentImageryLayer({
     if (!candidateFor(_pending?.key)) clearPending();
     if (!candidateFor(_focusKey)) _focusKey = null;
     if (!candidateFor(_followKey)) _followKey = null;
-    if (!candidateFor(_previewKey)) {
+    if (_previewKey && !candidateFor(_previewKey)) {
       _previewKey = null;
       _autoHeld = false;
     }
@@ -1233,6 +1247,11 @@ export function createRecentImageryLayer({
       (_followKey && _auto?.key !== _followKey)
     )
       return;
+    // The day on the map stays until the pick goes ahead.
+    if (siteWaiting()) {
+      armSiteWait();
+      return;
+    }
     const old = _auto?.key ?? null;
     _previewKey = null;
     if (_followKey === old) _followKey = null;
@@ -1301,6 +1320,7 @@ export function createRecentImageryLayer({
         [_assigned.a, _assigned.b].find((key) => activeSlotOf(key)) || null;
       if (!_focusKey) autoPreview();
     }
+    if (siteWaiting()) armSiteWait();
   }
 
   async function runSearch() {
@@ -2063,6 +2083,8 @@ export function createRecentImageryLayer({
       _handoverDeferred = false;
       _previewKey = null;
       _auto = null;
+      // Unpinned on purpose: no automatic day takes the slot back.
+      if (!next) _autoHeld = true;
       if (_enabled) {
         syncRender();
         requestThumbnails();
@@ -2316,7 +2338,10 @@ export function createRecentImageryLayer({
               }
             : null,
         lookback: {
-          state: _lookbackState,
+          state:
+            _lookbackState === 'done' && lookbackMeasuring()
+              ? 'searching'
+              : _lookbackState,
           days: _lookbackState === 'done' ? LOOKBACK_DAYS : CATALOG_DAYS,
         },
         mode: _mode,

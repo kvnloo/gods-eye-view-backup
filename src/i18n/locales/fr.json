@@ -4959,5 +4959,9 @@
   "Undock panel": "Détacher le panneau",
   "No longer in feed": "N’est plus dans le flux",
   "result row|Could not open": "Impossible d'ouvrir",
-  "Fires {target}": "Incendies · {target}"
+  "Fires {target}": "Incendies · {target}",
+  "Newest low-cloud day for this box": "Jour peu nuageux le plus récent pour cette zone",
+  "{percent}% cloud here": "{percent} % de nuages ici",
+  "{percent}% tile cloud": "{percent} % de nuages sur la tuile",
+  "{min}–{max}% tile cloud": "{min}–{max} % de nuages sur la tuile"
 }

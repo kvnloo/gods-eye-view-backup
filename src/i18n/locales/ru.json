@@ -5068,5 +5068,9 @@
   "Undock panel": "Открепить панель",
   "No longer in feed": "Больше нет в ленте",
   "result row|Could not open": "Не удалось открыть",
-  "Fires {target}": "Пожары · {target}"
+  "Fires {target}": "Пожары · {target}",
+  "Newest low-cloud day for this box": "Самый свежий малооблачный день для этой области",
+  "{percent}% cloud here": "облачность здесь {percent}%",
+  "{percent}% tile cloud": "облачность тайла {percent}%",
+  "{min}–{max}% tile cloud": "облачность тайла {min}–{max}%"
 }

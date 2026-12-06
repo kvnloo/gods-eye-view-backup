@@ -5286,5 +5286,9 @@
   "Undock panel": "فصل اللوحة",
   "No longer in feed": "لم يعد في البث",
   "result row|Could not open": "تعذّر الفتح",
-  "Fires {target}": "حرائق · {target}"
+  "Fires {target}": "حرائق · {target}",
+  "Newest low-cloud day for this box": "أحدث يوم قليل الغيوم لهذه المنطقة",
+  "{percent}% cloud here": "غيوم {percent}% هنا",
+  "{percent}% tile cloud": "غيوم البلاطة {percent}%",
+  "{min}–{max}% tile cloud": "غيوم البلاطة {min}–{max}%"
 }

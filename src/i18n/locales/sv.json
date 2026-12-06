@@ -4850,5 +4850,9 @@
   "Undock panel": "Lossa panel",
   "No longer in feed": "Inte längre i flödet",
   "result row|Could not open": "Kunde inte öppnas",
-  "Fires {target}": "Bränder · {target}"
+  "Fires {target}": "Bränder · {target}",
+  "Newest low-cloud day for this box": "Senaste dag med lite moln för området",
+  "{percent}% cloud here": "{percent} % moln här",
+  "{percent}% tile cloud": "{percent} % molntäcke i rutan",
+  "{min}–{max}% tile cloud": "{min}–{max} % molntäcke i rutan"
 }

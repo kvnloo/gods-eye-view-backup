@@ -4741,5 +4741,9 @@
   "Undock panel": "取消停靠面板",
   "No longer in feed": "已不在數據流中",
   "result row|Could not open": "無法打開",
-  "Fires {target}": "火情 · {target}"
+  "Fires {target}": "火情 · {target}",
+  "Newest low-cloud day for this box": "框選區域內最近的少雲日期",
+  "{percent}% cloud here": "此處雲量 {percent}%",
+  "{percent}% tile cloud": "圖塊雲量 {percent}%",
+  "{min}–{max}% tile cloud": "圖塊雲量 {min}–{max}%"
 }

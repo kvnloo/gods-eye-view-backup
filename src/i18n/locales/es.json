@@ -4959,5 +4959,9 @@
   "Undock panel": "Desacoplar panel",
   "No longer in feed": "Ya no está en el feed",
   "result row|Could not open": "No se pudo abrir",
-  "Fires {target}": "Incendios · {target}"
+  "Fires {target}": "Incendios · {target}",
+  "Newest low-cloud day for this box": "Día más reciente con pocas nubes para este recuadro",
+  "{percent}% cloud here": "{percent}% de nubes aquí",
+  "{percent}% tile cloud": "{percent}% de nubes en la tesela",
+  "{min}–{max}% tile cloud": "{min}–{max}% de nubes en la tesela"
 }

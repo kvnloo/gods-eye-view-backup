@@ -4959,5 +4959,9 @@
   "Undock panel": "Sgancia pannello",
   "No longer in feed": "Non più nel feed",
   "result row|Could not open": "Impossibile aprire",
-  "Fires {target}": "Incendi · {target}"
+  "Fires {target}": "Incendi · {target}",
+  "Newest low-cloud day for this box": "Giorno più recente con poche nuvole per questo riquadro",
+  "{percent}% cloud here": "{percent}% di nuvole qui",
+  "{percent}% tile cloud": "{percent}% di nuvole nella tessera",
+  "{min}–{max}% tile cloud": "{min}–{max}% di nuvole nella tessera"
 }

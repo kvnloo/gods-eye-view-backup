@@ -5068,5 +5068,9 @@
   "Undock panel": "Відкріпити панель",
   "No longer in feed": "Більше немає у стрічці",
   "result row|Could not open": "Не вдалося відкрити",
-  "Fires {target}": "Пожежі · {target}"
+  "Fires {target}": "Пожежі · {target}",
+  "Newest low-cloud day for this box": "Останній малохмарний день для цієї області",
+  "{percent}% cloud here": "хмарність тут {percent}%",
+  "{percent}% tile cloud": "хмарність тайла {percent}%",
+  "{min}–{max}% tile cloud": "хмарність тайла {min}–{max}%"
 }

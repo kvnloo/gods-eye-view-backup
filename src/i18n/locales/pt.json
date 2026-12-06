@@ -4959,5 +4959,9 @@
   "Undock panel": "Soltar painel",
   "No longer in feed": "Não está mais no feed",
   "result row|Could not open": "Não foi possível abrir",
-  "Fires {target}": "Incêndios · {target}"
+  "Fires {target}": "Incêndios · {target}",
+  "Newest low-cloud day for this box": "Dia mais recente com poucas nuvens para esta área",
+  "{percent}% cloud here": "{percent}% de nuvens aqui",
+  "{percent}% tile cloud": "{percent}% de nuvens no bloco",
+  "{min}–{max}% tile cloud": "{min}–{max}% de nuvens no bloco"
 }

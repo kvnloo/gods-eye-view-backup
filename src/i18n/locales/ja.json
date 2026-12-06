@@ -4741,5 +4741,9 @@
   "Undock panel": "パネルを切り離す",
   "No longer in feed": "フィードにありません",
   "result row|Could not open": "開けませんでした",
-  "Fires {target}": "火災 · {target}"
+  "Fires {target}": "火災 · {target}",
+  "Newest low-cloud day for this box": "この範囲で雲の少ない最新の日",
+  "{percent}% cloud here": "この範囲の雲量 {percent}%",
+  "{percent}% tile cloud": "タイル雲量 {percent}%",
+  "{min}–{max}% tile cloud": "タイル雲量 {min}–{max}%"
 }

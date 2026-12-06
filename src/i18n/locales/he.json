@@ -4959,5 +4959,9 @@
   "Undock panel": "נתק חלונית",
   "No longer in feed": "כבר לא בפיד",
   "result row|Could not open": "לא ניתן לפתוח",
-  "Fires {target}": "שריפות · {target}"
+  "Fires {target}": "שריפות · {target}",
+  "Newest low-cloud day for this box": "היום החדש ביותר עם מעט עננים לתיבה הזאת",
+  "{percent}% cloud here": "{percent}% עננות כאן",
+  "{percent}% tile cloud": "{percent}% עננות באריח",
+  "{min}–{max}% tile cloud": "{min}–{max}% עננות באריח"
 }

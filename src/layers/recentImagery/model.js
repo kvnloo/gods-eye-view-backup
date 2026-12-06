@@ -92,6 +92,8 @@ export const PRODUCTS = Object.freeze({
           'assets.red.href',
           'assets.green.href',
           'assets.blue.href',
+          // The scene classification, for cloud over the box (sclCloud.js).
+          'assets.scl.href',
         ]),
         exclude: Object.freeze([
           'links',
@@ -107,7 +109,6 @@ export const PRODUCTS = Object.freeze({
             'rededge1',
             'rededge2',
             'rededge3',
-            'scl',
             'snow',
             'swir16',
             'swir22',

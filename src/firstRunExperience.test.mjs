@@ -1010,12 +1010,14 @@ test('the voice TOOL SCHEMA matches the pinned contract — the mission mapping 
   // and clarifies kind="region" vs kind="radius" and sortBy field names.
   // run_workflow adds one tool, then areaId and buffer_km.
   // find_imagery adds beforeDate (before and after side by side).
+  // The three USGS water layers (rivers, lakes, springs) extend the
+  // layer enums and add two spoken aliases.
   assert.equal(
     crypto
       .createHash('sha256')
       .update(JSON.stringify(GEV_REALTIME_TOOLS))
       .digest('hex'),
-    '91f60d290579254801a389c6c60ee5badcdc5c2d0edcdad5ccc290ac87cfb075',
+    'fef7a13504eab6f47f63d3d596b8c50a80531f3b1a279cd7b48a8860c1ad4b5f',
     'the production voice tool contract changed',
   );
   const legacyTools = structuredClone(GEV_REALTIME_TOOLS).filter(
@@ -1160,10 +1162,12 @@ test('the voice TOOL SCHEMA matches the pinned contract — the mission mapping 
   // analyst_query gains show (list|highlight|only|hide), AIS vesselCategory/flag,
   // and clearer kind="region" vs kind="radius" and sortBy hints;
   // spotlight_entities and legacy analyst_query.spotlight are hidden from model catalogs.
-  assert.equal(block.length, 31831, 'serialized tool schema length drifted');
+  // The three USGS water layers extend the generated layer enums and add two
+  // spoken aliases (water levels, reservoirs) to the alias hint.
+  assert.equal(block.length, 32007, 'serialized tool schema length drifted');
   assert.equal(
     crypto.createHash('sha256').update(block).digest('hex'),
-    'b201073e696e625611355770f53ce9dec49a0d14ad20de2282fae382ce929073',
+    '186cba7cdd665d2a8f42ced981b49e7688f85be476562735ceb9aa23bedc1c7b',
     'the first-run missions must ride EXISTING tools: no schema edit, no cache bust',
   );
   const instructions = fs.readFileSync(

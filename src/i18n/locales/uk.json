@@ -5528,5 +5528,19 @@
   "Imagery kind": "Тип знімків",
   "{name} day": "День {name}",
   "What am I seeing": "Що я бачу",
-  "true colour": "природні кольори"
+  "true colour": "природні кольори",
+  "USGS Lakes & Reservoirs": "USGS: озера та водосховища",
+  "Water": "Вода",
+  "USGS Rivers & Streams": "USGS: річки та струмки",
+  "Zoom in to a region to load river gauges": "Наблизьте регіон, щоб завантажити вимірювачі рівня річок",
+  "USGS Springs": "USGS: джерела",
+  "Discharge": "Витрата води",
+  "USGS Water Data · refreshed hourly": "Дані USGS про воду · оновлюються щогодини",
+  "as of {time}": "станом на {time}",
+  "Gage height": "Рівень води",
+  "Lake elevation above NGVD29": "Висота озера над NGVD29",
+  "Reading": "Показання",
+  "Lake elevation above NAVD88": "Висота озера над NAVD88",
+  "Lake/reservoir stage": "Рівень озера/водосховища",
+  "No current reading": "Немає поточних показань"
 }

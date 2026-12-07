@@ -1,5 +1,6 @@
 import { createLocalGeoJsonLayer } from './localGeojsonCore.js';
 import { INFRA_FOOTPRINT_MIN_PX } from './localGeojsonLod.js';
+import { createUsgsWaterLayers } from '../layers/usgsWater/index.js';
 import { INFRASTRUCTURE_DATA_URLS } from '../sources/infrastructureData.js';
 
 const farColor = (style, color) =>
@@ -87,5 +88,6 @@ export function createInfrastructureLayers(services, presentation = {}) {
   // whole set as dots from far out, else of its pins.
   datacenters.getMapSwatch = () => [{ color: farColor(dcStyle, dcColor) }];
   dams.getMapSwatch = () => [{ color: farColor(damStyle, damColor) }];
-  return [datacenters, dams];
+  // USGS rivers (viewport-tiled), lakes and springs.
+  return [datacenters, dams, ...createUsgsWaterLayers(services)];
 }

@@ -30,11 +30,17 @@ import {
 import { createAlprPresentation } from './presentation.js';
 import { MARKER_IMAGE, alprDisplayId } from './visuals.js';
 import {
+  ALPR_ATLAS_CITY_DOT_PX,
   alprIconPosition,
   alprMarkers,
   createAlprMarkerSet,
 } from './markerState.js';
 import { stableSampleHash } from '../../data/detectionCohort.js';
+import {
+  atlasPosePitch,
+  atlasStemVariant,
+  atlasStreetTier,
+} from '../../data/atlasMarkers.js';
 import { t, tn, msg } from '../../i18n/index.js';
 
 const COMPASS_8 = Object.freeze(['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
@@ -59,7 +65,11 @@ let instances = 0;
  * removeEntityContextsForLayer(layerId, { retainIds: Set<string> }), preserving
  * retained selection without dispatching a new selection event.
  */
-export function createAlprCamerasLayer({ source, services } = {}) {
+export function createAlprCamerasLayer({
+  source,
+  services,
+  presentation = null,
+} = {}) {
   if (typeof source?.fetch !== 'function')
     throw new TypeError('ALPR requires a camera source');
   const { governorRequestRender } = services.render;
@@ -77,7 +87,7 @@ export function createAlprCamerasLayer({ source, services } = {}) {
     services,
     viewer: null,
     /** The camera markers, drawn as one icon set. */
-    markers: createAlprMarkerSet(),
+    markers: createAlprMarkerSet({ atlas: presentation?.atlas ?? null }),
     /** The source's credit while the layer is on: its Off. */
     creditOff: null,
     enabled: false,
@@ -144,8 +154,13 @@ export function createAlprCamerasLayer({ source, services } = {}) {
     own: {
       prefix: ALPR_CITY_PREFIX,
       setPrefix: `${LAYER_ID}:`,
-      icon: MARKER_IMAGE,
-      iconSize: 28,
+      // An atlas presentation marks each city with its flat rose glow dot.
+      get icon() {
+        return state.markers.atlasCityIcon ?? MARKER_IMAGE;
+      },
+      get iconSize() {
+        return state.markers.atlasCityIcon ? ALPR_ATLAS_CITY_DOT_PX : 28;
+      },
       flyHeight: ALPR_CITY_FLY_HEIGHT_M,
       countField: 'cameras',
       shown: () => state.enabled && state.citiesShown,
@@ -209,6 +224,29 @@ export function createAlprCamerasLayer({ source, services } = {}) {
     return Boolean(
       (state.retryAt > now && state.retryTimer) || state.holdUntil > now,
     );
+  }
+
+  /** The atlas tier last drawn: stem variant (null before the first view). */
+  let stemVariant = null;
+  let streetTier = false;
+  /**
+   * Set the atlas markers' tier from the view, on camera settle only, by the
+   * same eye-height tiers as the other Atlas layers: no stem above the metro
+   * tier, a stem growing as the view descends (flat straight down), and the
+   * plate-reader badge in the street tier. A change redraws every marker
+   * once; an unchanged view writes nothing.
+   */
+  function restem() {
+    if (!state.enabled || !state.viewer) return;
+    const pose = cameraOf(state.viewer).pose();
+    stemVariant = atlasStemVariant(
+      pose?.height,
+      atlasPosePitch(pose),
+      stemVariant,
+    );
+    streetTier = atlasStreetTier(pose?.height, streetTier);
+    if (state.markers.setAtlasView(stemVariant, streetTier))
+      state.markers.flush();
   }
 
   function scheduleLoad() {
@@ -421,7 +459,13 @@ export function createAlprCamerasLayer({ source, services } = {}) {
         }),
         { gpuLod: drawCapabilitiesOf(viewer).has('iconTrueSize') },
       );
-      state.moveEndRemove = cameraOf(viewer).on('moveEnd', scheduleLoad);
+      const onMoveEnd = state.markers.atlas
+        ? () => {
+            restem();
+            scheduleLoad();
+          }
+        : scheduleLoad;
+      state.moveEndRemove = cameraOf(viewer).on('moveEnd', onMoveEnd);
       state.postRenderRemove =
         findFrame(viewer)?.on('postRender', () => updateSelectedAnchor()) ??
         null;
@@ -439,6 +483,7 @@ export function createAlprCamerasLayer({ source, services } = {}) {
         (id) => state.recordById.has(id) || cityMarkers.cityOf(id) !== null,
       );
       state.markers.icons.show = true;
+      if (state.markers.atlas) restem();
       if (typeof source.coverage === 'function')
         cityMarkers.attach(state.viewer);
       // DataLayerManager calls update() right after enable(); it owns the first fetch.
@@ -518,11 +563,15 @@ export function createAlprCamerasLayer({ source, services } = {}) {
         legend: [
           {
             label: t('Camera badges'),
-            color: ALPR_COLOR,
+            color: state.markers.atlasAccents?.accent ?? ALPR_COLOR,
             count,
-            blurb: t(
-              'Cyan cameras turn coral when selected. Wedges illustrate mapped direction, not measured coverage. Nearby cameras may be outside the screen.',
-            ),
+            blurb: state.markers.atlasAccents
+              ? t(
+                  'Cameras glow on fine stems and become badges close in; a selected camera gains focus brackets. Wedges illustrate mapped direction, not measured coverage. Nearby cameras may be outside the screen.',
+                )
+              : t(
+                  'Cyan cameras turn coral when selected. Wedges illustrate mapped direction, not measured coverage. Nearby cameras may be outside the screen.',
+                ),
           },
         ],
       };
@@ -622,6 +671,10 @@ export function createAlprCamerasLayer({ source, services } = {}) {
     getDetectableObjects(options = {}) {
       detectResult.length = 0;
       if (!state.enabled || state.markers.size === 0) return detectResult;
+      // `ambientDetection: false`: no camera is detectable, so no direction
+      // pills or counts crowd the map; the selected camera's badge brackets
+      // and its card (anchored clear of the badge head) mark it instead.
+      if (presentation?.ambientDetection === false) return detectResult;
       const total = state.markers.size;
       const maxCount = Number.isFinite(options.maxCount)
         ? Math.max(1, Math.floor(options.maxCount))

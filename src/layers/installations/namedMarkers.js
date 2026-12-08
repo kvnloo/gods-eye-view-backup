@@ -12,6 +12,7 @@ import { horizonFrom } from '../../geo/horizon.js';
 import {
   cameraOf,
   canvasOf,
+  drawCapabilitiesOf,
   drawOf,
   findFrame,
   findQuery,
@@ -22,7 +23,21 @@ import {
   COLOR_BY_CLASS,
 } from './policy.js';
 import { createInfrastructureOverlayEntry } from '../../data/infrastructureOverlayEntry.js';
-import { crispDotSvg, tacticalBadgeSvg } from '../../data/geojsonPins.js';
+import {
+  crispDotSvg,
+  tacticalBadgeSvg,
+  tacticalGlyphMarkup,
+} from '../../data/geojsonPins.js';
+import {
+  ATLAS_BADGE_STEM_UNITS,
+  atlasBadgeStemSvg,
+  atlasGlowStemSvg,
+  atlasPosePitch,
+  atlasSpriteSize,
+  atlasStemVariant,
+  atlasStreetTier,
+  atlasUpAxis,
+} from '../../data/atlasMarkers.js';
 import {
   SPATIAL_FACILITY_LOD_SWITCH_PX,
   SPATIAL_FACILITY_MARKER_SIZE_PX,
@@ -55,8 +70,23 @@ export function createNamedMarkers({
 }) {
   const useBadgeMarkers = presentation?.markerStyle === 'badge';
   const badgeDiscFill = presentation?.badgeDiscFill ?? '#0a0e12';
+  // One accent and glyph colour for every class's badge (the class colour and
+  // its glyph tone when absent), so a host can draw all sites in one family.
+  const badgeAccent = presentation?.badgeAccent ?? null;
+  const badgeGlyphColor = presentation?.badgeGlyphColor ?? null;
   const cardStyle = presentation?.cardStyle ?? null;
   const ambientOverlayOptions = presentation?.overlayOptions ?? null;
+  // `atlas: true`: markers follow the shared Atlas tiers
+  // (`data/atlasMarkers.js`): a rimless dot above 25 km, the dot on a stem
+  // through the metro tier, the tactical badge on a short stem below 2.5 km.
+  // On renderers without GPU icon extras (WebGL 1) badges keep their
+  // dot-to-badge LOD.
+  const useAtlas = useBadgeMarkers && presentation?.atlas === true;
+  let atlasDrawable = false;
+  /** The view's Atlas tier: stem variant and whether it is street level. */
+  const atlasView = { variant: 'none', street: false };
+  /** Frozen drawn sizes of atlas sprites, shared by every marker. */
+  const atlasSizes = new WeakMap();
   const layerDrawOrder = spriteDrawOrder(LAYER_ID);
   const setId = `${LAYER_ID}:${++instances}:names`;
   let points = null;
@@ -146,7 +176,42 @@ export function createNamedMarkers({
     });
   }
 
+  /**
+   * Read the view's Atlas tier (stem variant, street level) into `atlasView`,
+   * holding each inside its hysteresis band.
+   * @returns {boolean} Whether it changed.
+   */
+  function evaluateTier() {
+    if (!atlasDrawable || !state.viewer) return false;
+    const pose = cameraOf(state.viewer).pose();
+    const variant = atlasStemVariant(
+      pose?.height,
+      atlasPosePitch(pose),
+      atlasView.variant,
+    );
+    const street = atlasStreetTier(pose?.height, atlasView.street);
+    if (variant === atlasView.variant && street === atlasView.street)
+      return false;
+    atlasView.variant = variant;
+    atlasView.street = street;
+    return true;
+  }
+
+  /**
+   * Re-tier the atlas markers from the view: a change redraws every drawn
+   * marker once (at most `MILITARY_POINT_CAP`); an unchanged view writes
+   * nothing.
+   */
+  function retier() {
+    if (!points || !evaluateTier()) return;
+    const items = [];
+    for (const marker of ordered)
+      if (marker.record) items.push(pointItem(marker, marker.record));
+    if (items.length) points.upsert(items);
+  }
+
   function cameraChanged() {
+    retier();
     refresh();
     services.render.governorRequestRender('installation-names');
   }
@@ -190,12 +255,65 @@ export function createNamedMarkers({
     places_candidate: '#e2c4ff',
   });
 
+  /**
+   * A marker on the Atlas tiers: the rimless accent glow dot above the metro
+   * tier (no stem, never the badge); the dot on a stem that grows through the
+   * metro tier; and its tactical badge on a short stem in the street tier.
+   * Stemmed sprites are centred on the ground point and turned along the
+   * local vertical there; straight down they draw flat.
+   */
+  function atlasPointItem(marker, record, accent, glyphColor, selected) {
+    const stemmed = atlasView.variant !== 'none';
+    const sprite = atlasView.street
+      ? atlasBadgeStemSvg({
+          rim: accent,
+          glyphMarkup: tacticalGlyphMarkup(
+            record.class || 'site',
+            glyphColor,
+            badgeDiscFill,
+            0.8,
+          ),
+          disc: badgeDiscFill,
+          stemUnits: stemmed ? ATLAS_BADGE_STEM_UNITS : 0,
+        })
+      : atlasGlowStemSvg({ color: accent, stem: atlasView.variant });
+    let size = atlasSizes.get(sprite);
+    if (!size) {
+      size = Object.freeze(
+        atlasSpriteSize(sprite, SPATIAL_FACILITY_MARKER_SIZE_PX),
+      );
+      atlasSizes.set(sprite, size);
+    }
+    if (marker.upAxisFor !== record) {
+      marker.upAxisFor = record;
+      marker.upAxis = atlasUpAxis(record.longitude, record.latitude);
+    }
+    return {
+      id: namedPointId(marker.recordId),
+      pos: marker.point.position,
+      image: sprite.image,
+      imageLod: undefined,
+      size,
+      scale: selected ? 1.15 : 1,
+      scaleByDistance: SPATIAL_FACILITY_SCALE_BY_DISTANCE,
+      anchor: 'center',
+      rotationMode: stemmed ? 'axis' : undefined,
+      alignedAxis: stemmed ? marker.upAxis : undefined,
+      disableDepthTest: Infinity,
+      show: marker.named,
+      meta: { installationId: marker.recordId },
+    };
+  }
+
   /** The point or unified circular badge item a marker draws. */
   function pointItem(marker, record) {
     if (useBadgeMarkers) {
-      const accent = COLOR_BY_CLASS[record.class] || '#9ca6b0';
-      const glyphColor = GLYPH_COLOR_BY_CLASS[record.class] || '#d8e0e8';
+      const accent = badgeAccent ?? (COLOR_BY_CLASS[record.class] || '#9ca6b0');
+      const glyphColor =
+        badgeGlyphColor ?? (GLYPH_COLOR_BY_CLASS[record.class] || '#d8e0e8');
       const selected = record.id === state.selectedId;
+      if (atlasDrawable)
+        return atlasPointItem(marker, record, accent, glyphColor, selected);
       return {
         id: namedPointId(marker.recordId),
         pos: marker.point.position,
@@ -220,6 +338,9 @@ export function createNamedMarkers({
         scale: selected ? 1.15 : 1,
         scaleByDistance: SPATIAL_FACILITY_SCALE_BY_DISTANCE,
         anchor: 'center',
+        // Written either way, so leaving the metro tier clears a stem's turn.
+        rotationMode: undefined,
+        alignedAxis: undefined,
         disableDepthTest: Infinity,
         show: marker.named,
         meta: { installationId: marker.recordId },
@@ -249,6 +370,10 @@ export function createNamedMarkers({
         })
       : drawOf(viewer).points({ id: setId, horizonCull: true });
     points.show = state.enabled;
+    atlasDrawable = useAtlas && drawCapabilitiesOf(viewer).has('iconTrueSize');
+    // The view's tier before the first write, so a layer enabled straight
+    // into the metro tier draws stems at once rather than on the next move.
+    evaluateTier();
     const rawNamed = records
       .filter((r) => r.namedArea || r.id === state.selectedId)
       .sort(
@@ -383,6 +508,7 @@ export function createNamedMarkers({
       marker.entry.title = installationDisplayName(record);
       marker.entry.priority = record.areaM2 || 0;
       entries.push(marker.entry);
+      marker.record = record;
       ordered.push(marker);
       items.push(pointItem(marker, record));
     }

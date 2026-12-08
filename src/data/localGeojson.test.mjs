@@ -225,7 +225,9 @@ test('local infrastructure entries support single-line surface-marker glass over
     id: 'dc-sf-1',
     layerId: 'local-datacenters',
     position,
-    properties: { tags: { name: '360 Spear Street', operator: 'Digital Realty' } },
+    properties: {
+      tags: { name: '360 Spear Street', operator: 'Digital Realty' },
+    },
     priority: 1200,
     accent: '#c9a36a',
     cardStyle: 'glass',
@@ -1940,4 +1942,224 @@ test('globe-LOD re-selects during continuous motion, without ever seeing a moveE
     parked,
     'a parked camera never re-selects',
   );
+});
+
+test('gossamer stems are a finer, fainter solid hairline that still batches', async (t) => {
+  const features = [
+    {
+      type: 'Feature',
+      id: 'dc-1',
+      properties: { name: 'Colossus 2' },
+      geometry: { type: 'Point', coordinates: [-90.03, 34.98] },
+    },
+  ];
+  const env = await createRealLocalLayerHarness({
+    features,
+    layerOptions: {
+      color: '#f2b84b',
+      markerStyle: 'badge',
+      badgeGlyph: 'datacenter',
+      stemStyle: 'gossamer',
+    },
+  });
+  t.after(() => {
+    env.layer.destroy(env.viewer);
+    env.cleanup();
+  });
+  env.fake.setEye(-90.03, 34.98, 25_000);
+  env.moveEnd.raise();
+  env.preRender.raise();
+  const [stem] = env.fake.set('stems').items.values();
+  // Solid, so it settles into the renderer's static line batch.
+  assert.equal(stem.style.kind, 'solid');
+  assert.ok(stem.widthPx < 1.25 && stem.widthPx >= 0.5);
+  assert.ok(stem.style.color[3] < 0.72);
+  const [base, tip] = stem.positions;
+  assert.ok(toLonLatH(tip).height > toLonLatH(base).height);
+});
+
+test('atlasTiers: no stem and the dot above 25 km, a metro stem, a badge below 2.5 km', async (t) => {
+  const lon = -90.03;
+  const lat = 34.98;
+  const env = await createRealLocalLayerHarness({
+    features: [
+      {
+        type: 'Feature',
+        id: 'dc-1',
+        properties: { name: 'Colossus 2' },
+        geometry: { type: 'Point', coordinates: [lon, lat] },
+      },
+    ],
+    layerOptions: {
+      color: '#f2b84b',
+      markerStyle: 'badge',
+      badgeGlyph: 'datacenter',
+      stemStyle: 'gossamer',
+      atlasTiers: { metroStemPx: 30, streetStemPx: 14 },
+    },
+  });
+  t.after(() => {
+    env.layer.destroy(env.viewer);
+    env.cleanup();
+  });
+  // An oblique view (35 degrees below the horizon) at `heightM`.
+  const view = (heightM) => {
+    const back = heightM / Math.tan((35 * Math.PI) / 180) / 111_320;
+    env.fake.setEye(lon, lat - back, heightM);
+    env.fake.lookAt(fromDegrees(lon, lat, 0));
+    env.moveEnd.raise();
+    env.preRender.raise();
+    const [stem] = env.fake.set('stems').items.values();
+    const [pin] = env.fake.set('pins').items.values();
+    return { stem, pin };
+  };
+  const globe = view(32_000);
+  assert.equal(globe.stem.show, false, 'no stem above the metro tier');
+  assert.equal(globe.pin.imageLod, undefined, 'never the badge up there');
+  const dot = globe.pin.image;
+  const metro = view(10_000);
+  assert.equal(metro.stem.show, true, 'a metro stem');
+  assert.equal(metro.pin.image, dot, 'still the dot in the metro tier');
+  const street = view(1_500);
+  assert.equal(street.stem.show, true, 'a short street stem');
+  assert.notEqual(street.pin.image, dot, 'the badge in the street tier');
+  assert.equal(street.pin.imageLod, undefined);
+});
+
+/** Three datacenters on one spot, on the Atlas tiers, viewed obliquely. */
+async function atlasDatacenters(extraOptions = {}) {
+  const lon = -90.03;
+  const lat = 34.98;
+  const features = [0, 1, 2].map((i) => ({
+    type: 'Feature',
+    id: `dc-${i}`,
+    properties: { name: `Hall ${i}` },
+    geometry: { type: 'Point', coordinates: [lon + i * 1e-5, lat] },
+  }));
+  const env = await createRealLocalLayerHarness({
+    features,
+    layerOptions: {
+      color: '#f2b84b',
+      markerStyle: 'badge',
+      badgeGlyph: 'datacenter',
+      stemStyle: 'gossamer',
+      atlasTiers: { metroStemPx: 30, streetStemPx: 14 },
+      // Oblique: height lifts a point up the screen, so the badge stagger
+      // would lift colliding records rather than hide them.
+      projectToWindow: (_viewer, pos) => ({
+        x: 400,
+        y: 300 - toLonLatH(pos).height * 0.04,
+      }),
+      ...extraOptions,
+    },
+  });
+  const view = (heightM) => {
+    const back = heightM / Math.tan((35 * Math.PI) / 180) / 111_320;
+    env.fake.setEye(lon, lat - back, heightM);
+    env.fake.lookAt(fromDegrees(lon, lat, 0));
+    env.moveEnd.raise();
+    env.preRender.raise();
+  };
+  return { env, features, view };
+}
+
+test('atlasTiers: overlapping datacenters stay stemless above 25 km', async (t) => {
+  const { env, view } = await atlasDatacenters();
+  t.after(() => {
+    env.layer.destroy(env.viewer);
+    env.cleanup();
+  });
+  // The three collide on screen: the badge stagger would lift two of them,
+  // revealing stems the tier flushed.
+  view(32_000);
+  const stems = [...env.fake.set('stems').items.values()];
+  assert.equal(stems.length, 3);
+  for (const stem of stems) assert.equal(stem.show, false, stem.id);
+});
+
+test('atlasTiers: overlapping datacenters keep one metro stem height; badges stagger at street level', async (t) => {
+  const { env, view } = await atlasDatacenters();
+  t.after(() => {
+    env.layer.destroy(env.viewer);
+    env.cleanup();
+  });
+  const stems = () => [...env.fake.set('stems').items.values()];
+  const tipHeight = (stem) => toLonLatH(stem.positions[1]).height;
+  // 12 km (metro tier): dots on uniform stems, no +28 px badge stagger.
+  view(12_000);
+  const metro = stems();
+  assert.equal(metro.length, 3);
+  for (const stem of metro) assert.equal(stem.show, true, stem.id);
+  const heights = metro.map(tipHeight);
+  assert.ok(
+    Math.max(...heights) - Math.min(...heights) < 1,
+    `uniform metro stems: ${heights.map((h) => h.toFixed(1)).join(', ')}`,
+  );
+  // 1.5 km (street tier): the badges collide and the stagger engages,
+  // lifting a badge clear or hiding a lower-priority one.
+  view(1_500);
+  const pins = [...env.fake.set('pins').items.values()];
+  const shownHeights = stems()
+    .filter((stem) => stem.show)
+    .map(tipHeight);
+  const lifted =
+    shownHeights.length > 1 &&
+    Math.max(...shownHeights) - Math.min(...shownHeights) > 1;
+  const hidden = pins.some((pin) => pin.show === false);
+  assert.ok(lifted || hidden, 'street badges stagger');
+});
+
+test('atlasTiers: records rebuilt at a steady 32 km pose take the tier', async (t) => {
+  const { env, features, view } = await atlasDatacenters();
+  t.after(() => {
+    env.layer.destroy(env.viewer);
+    env.cleanup();
+  });
+  const pins = () => [...env.fake.set('pins').items.values()];
+  view(32_000);
+  for (const pin of pins()) assert.equal(pin.imageLod, undefined);
+  // Disabled and enabled again at the same pose.
+  env.layer.disable(env.viewer);
+  await env.layer.enable(env.viewer);
+  view(32_000);
+  assert.ok(pins().length > 0);
+  for (const pin of pins())
+    assert.equal(pin.imageLod, undefined, 'no legacy badge switch');
+  // Replaced features at the same pose.
+  await env.layer.replaceFeatures(env.viewer, [
+    ...features,
+    {
+      type: 'Feature',
+      id: 'dc-3',
+      properties: { name: 'Hall 3' },
+      geometry: { type: 'Point', coordinates: [-90.0, 34.98] },
+    },
+  ]);
+  view(32_000);
+  assert.equal(pins().length, 4);
+  for (const pin of pins())
+    assert.equal(pin.imageLod, undefined, 'no legacy badge switch');
+});
+
+test('atlasTiers: a jump from the globe dots straight to the metro line keeps datacenters stemless', async (t) => {
+  const { env, view } = await atlasDatacenters({
+    globeDotsLimit: Number.POSITIVE_INFINITY,
+    globeDotMinHeightM: 1_500_000,
+  });
+  t.after(() => {
+    env.layer.destroy(env.viewer);
+    env.cleanup();
+  });
+  // Straight down from 8,500 km: the globe dots draw and the walk returns
+  // early, recording the flat tier on its way.
+  env.fake.setEye(-90.03, 34.98, 8_500_000);
+  env.fake.lookAt(null);
+  env.moveEnd.raise();
+  env.preRender.raise();
+  assert.equal(env.fake.set('globe-dots').show, true);
+  // Then obliquely just inside the metro line (24 km): flat by hysteresis,
+  // as the camera layers hold it, because the walk remembers the flat tier.
+  view(24_000);
+  for (const stem of env.fake.set('stems').items.values())
+    assert.equal(stem.show, false, stem.id);
 });

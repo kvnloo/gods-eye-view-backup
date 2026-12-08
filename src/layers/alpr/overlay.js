@@ -19,7 +19,13 @@ import {
   validAlprGroundHeight,
   wedgeDistanceAlpha,
 } from './visuals.js';
-import { alprIconPosition, alprMarkers } from './markerState.js';
+import {
+  ALPR_ATLAS_SELECTED_WIDTH_PX,
+  ALPR_ATLAS_WIDTH_PX,
+  alprIconPosition,
+  alprMarkers,
+} from './markerState.js';
+import { atlasUpAxis } from '../../data/atlasMarkers.js';
 import { fromDegrees, toLonLatH } from '../../geo/index.js';
 import { horizonFrom } from '../../geo/horizon.js';
 import {
@@ -33,6 +39,55 @@ import {
 const MAX_DEPTH_DIST_SQ = DEPTH_SAMPLE_MAX_DISTANCE_M ** 2;
 const MAX_OVERLAY_DIST_SQ = OVERLAY_WEDGE_MAX_DISTANCE_M ** 2;
 const FRUSTUM_PAD_PX = 60;
+/**
+ * How far up the local vertical (m) a stem's lean is measured to: at least
+ * `STEM_PROBE_M`, and a fraction of the eye distance, so the probe projects
+ * to many pixels even off centre in a rolled view (a fixed 20 m probe could
+ * project under a pixel and fall into the dead zone).
+ */
+const STEM_PROBE_M = 20;
+const STEM_PROBE_FRACTION = 0.05;
+/** Projected leans shorter than this (px) count as straight down. */
+const STEM_DEAD_ZONE_PX = 1e-3;
+/** Each record's local vertical, computed once. */
+const upAxes = new WeakMap();
+/** The point up the vertical a lean is measured to, reused by every paint. */
+const probe = { x: 0, y: 0, z: 0 };
+/** Its projection, written in place by every paint. */
+const probeTip = { x: 0, y: 0 };
+
+/**
+ * The screen rotation (radians, clockwise) that stands a stemmed sprite,
+ * turned about its ground point, along the local vertical at `anchor`, as the
+ * GPU icons' axis rotation does; 0 when the vertical projects to a point
+ * (straight down).
+ * @param {{project: function}} query The renderer's query port.
+ * @param {{x: number, y: number, z: number}} anchor Ground anchor, ECEF.
+ * @param {{x: number, y: number}} origin `anchor` on screen.
+ * @param {{latitude: number, longitude: number}} record The camera.
+ * @param {number} [distanceM] Eye-to-anchor distance (m), scaling the probe.
+ * @returns {number} Rotation (radians).
+ */
+export function stemScreenAngle(query, anchor, origin, record, distanceM = 0) {
+  let up = upAxes.get(record);
+  if (!up) {
+    up = atlasUpAxis(record.longitude, record.latitude);
+    upAxes.set(record, up);
+  }
+  const reach = Math.max(
+    STEM_PROBE_M,
+    Number.isFinite(distanceM) ? distanceM * STEM_PROBE_FRACTION : 0,
+  );
+  probe.x = anchor.x + up.x * reach;
+  probe.y = anchor.y + up.y * reach;
+  probe.z = anchor.z + up.z * reach;
+  const tip = query.project(probe, probeTip);
+  if (!tip) return 0;
+  const dx = tip.x - origin.x;
+  const dy = tip.y - origin.y;
+  if (dx * dx + dy * dy < STEM_DEAD_ZONE_PX * STEM_DEAD_ZONE_PX) return 0;
+  return Math.atan2(dx, -dy);
+}
 
 /** True when `p` is a real non-origin ECEF camera position. */
 export function validCameraEye(p) {
@@ -134,6 +189,49 @@ export function createAlprOverlay({
   const requestPaint = () => {
     if (!destroyed && state.enabled) lane?.requestPaint();
   };
+  /**
+   * The wedge colour an atlas presentation asks for (its accent, selected or
+   * not: selection already paints the wedge brighter), or null for Core's.
+   */
+  function wedgeRgb() {
+    return markers.atlasAccents?.accentRgb ?? null;
+  }
+  /** Hit targets reused across paints: `hits` holds the first `hitCount`. */
+  const hitPool = [];
+  /** Record a hit target, reusing a pooled one. */
+  function pushHit(id, x, y, radius) {
+    let hit = hitPool[hits.length];
+    if (!hit) hitPool.push((hit = { id: '', x: 0, y: 0, radius: 0 }));
+    hit.id = id;
+    hit.x = x;
+    hit.y = y;
+    hit.radius = radius;
+    hits.push(hit);
+  }
+  /** Painted entries reused across paints, and the list they are painted from. */
+  const paintPool = [];
+  const paintedList = [];
+  /** Screen points written in place by every paint: a cull check, wedge corners. */
+  const cullPoint = { x: 0, y: 0 };
+  const wedgeLeft = { x: 0, y: 0 };
+  const wedgeRight = { x: 0, y: 0 };
+  /** Atlas badge images by SVG, loaded once each. */
+  const atlasImages = new Map();
+  /** The loaded image of an atlas sprite, or null until it loads. */
+  function atlasImage(sprite) {
+    let image = atlasImages.get(sprite);
+    if (!image) {
+      if (typeof Image === 'undefined') return null;
+      image = new Image();
+      image.onload = requestPaint;
+      image.onerror = requestPaint;
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+        sprite.image.svg,
+      )}`;
+      atlasImages.set(sprite, image);
+    }
+    return image.complete && image.naturalWidth ? image : null;
+  }
 
   const markers = state.markers;
 
@@ -234,12 +332,13 @@ export function createAlprOverlay({
   /**
    * Project `position` and reject points behind the horizon, behind the eye,
    * or outside the padded viewport rect. Uses `query.project` so off-centre
-   * and orthographic frustums stay exact.
+   * and orthographic frustums stay exact; with `out` the screen point is
+   * written into it, so a paint allocates nothing.
    */
-  function projectInFrustum(position, query, occluder, width, height) {
+  function projectInFrustum(position, query, occluder, width, height, out) {
     if (occluder && !occluder.isPointVisible(position)) return null;
     if (!query) return null;
-    const screen = query.project(position);
+    const screen = query.project(position, out);
     if (!screen || !Number.isFinite(screen.x) || !Number.isFinite(screen.y))
       return null;
     if (
@@ -597,8 +696,36 @@ export function createAlprOverlay({
     samplingTimer = setTimeout(() => step(false), SAMPLING_FALLBACK_MS);
   }
 
+  /**
+   * Paint an atlas badge standing on its stem along the local vertical (or
+   * centred when flat), and record its head as the hit target.
+   */
+  function paintAtlasMarker(
+    ctx,
+    { record, origin, selected, image, sprite, angle, alpha, scale },
+  ) {
+    const width =
+      (selected ? ALPR_ATLAS_SELECTED_WIDTH_PX : ALPR_ATLAS_WIDTH_PX) * scale;
+    const height = (width * sprite.heightUnits) / 48;
+    // Centred on the ground point and turned about it, as the GPU icon is: a
+    // stemmed sprite is symmetric about its ground point.
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.translate(origin.x, origin.y);
+    ctx.rotate(angle);
+    ctx.drawImage(image, -width / 2, -height / 2, width, height);
+    ctx.restore();
+    const rise = sprite.stemUnits ? height / 2 - width / 2 : 0;
+    pushHit(
+      record.id,
+      origin.x + Math.sin(angle) * rise,
+      origin.y - Math.cos(angle) * rise,
+      width / 2,
+    );
+  }
+
   function paint({ ctx, width, height, keyhole, occluder }) {
-    hits = [];
+    hits.length = 0;
     if (width > 0 && height > 0) {
       viewportWidth = width;
       viewportHeight = height;
@@ -615,7 +742,8 @@ export function createAlprOverlay({
     }
     let waiting = false;
     let inRangeCount = 0;
-    const painted = [];
+    const painted = paintedList;
+    painted.length = 0;
     const canSample = canReadSurface();
     const query = findQuery(state.viewer);
     for (const record of records) {
@@ -632,11 +760,14 @@ export function createAlprOverlay({
       }
       inRangeCount += 1;
       const selected = record.id === state.selectedId;
-      const image = images[selected ? 1 : 0];
+      // The atlas sprite the GPU icon draws in this view, so the handoff to
+      // the canvas changes nothing on screen.
+      const sprite = markers.atlasSprite(selected);
+      const image = sprite ? atlasImage(sprite) : images[selected ? 1 : 0];
       if (
         !image?.complete ||
         !image.naturalWidth ||
-        (selected && !images[2]?.naturalWidth)
+        (!sprite && selected && !images[2]?.naturalWidth)
       ) {
         nativeVisible(carrier, true);
         continue;
@@ -644,7 +775,9 @@ export function createAlprOverlay({
       const markerState = alprMarkers.read(carrier);
       const hasAnchor = Boolean(markerState?.canvasPosition);
       if (!hasAnchor) {
-        if (!projectInFrustum(approx, query, occluder, width, height)) {
+        if (
+          !projectInFrustum(approx, query, occluder, width, height, cullPoint)
+        ) {
           if (markerState?.canvasOwned) setShown(carrier, false);
           continue;
         }
@@ -661,7 +794,17 @@ export function createAlprOverlay({
         nativeVisible(carrier, true);
         continue;
       }
-      const origin = projectInFrustum(anchor, query, occluder, width, height);
+      // Each paint entry keeps its own origin point, reused paint to paint.
+      let entry = paintPool[painted.length];
+      if (!entry) paintPool.push((entry = { originPoint: { x: 0, y: 0 } }));
+      const origin = projectInFrustum(
+        anchor,
+        query,
+        occluder,
+        width,
+        height,
+        entry.originPoint,
+      );
       if (!origin) {
         canvasOwned(carrier, true);
         setShown(carrier, false);
@@ -686,27 +829,35 @@ export function createAlprOverlay({
       const wedgeAlpha = wedgeDistanceAlpha(distM);
       const wedge = alprMarkers.read(carrier)?.wedge;
       if (wedge && wedgeAlpha > 0.005) {
-        const left = query.project(wedge[1]);
-        const right = query.project(wedge[2]);
+        const left = query.project(wedge[1], wedgeLeft);
+        const right = query.project(wedge[2], wedgeRight);
         if (left && right) {
           ctx.save();
           ctx.globalAlpha *= alpha * wedgeAlpha;
-          paintDirectionWedge(ctx, origin, left, right, selected);
+          paintDirectionWedge(ctx, origin, left, right, selected, wedgeRgb());
           ctx.restore();
         }
       }
-      painted.push({
-        record,
-        origin,
-        selected,
-        image,
-        alpha,
-        scale: markerScale(distM),
-      });
+      entry.record = record;
+      entry.origin = origin;
+      entry.selected = selected;
+      entry.image = image;
+      entry.sprite = sprite;
+      entry.angle = sprite?.stemUnits
+        ? stemScreenAngle(query, anchor, origin, record, distM)
+        : 0;
+      entry.alpha = alpha;
+      entry.scale = markerScale(distM);
+      painted.push(entry);
       if (selected) alprMarkers.write(carrier).displayPosition = anchor;
     }
     // Paint all glyphs after the wedges so one camera's cone cannot wash out another.
-    for (const { record, origin, selected, image, alpha, scale } of painted) {
+    for (const entry of painted) {
+      const { record, origin, selected, image, sprite, alpha, scale } = entry;
+      if (sprite) {
+        paintAtlasMarker(ctx, entry);
+        continue;
+      }
       const size =
         (selected ? SELECTED_MARKER_ICON_SIZE : MARKER_ICON_SIZE) * scale;
       ctx.save();
@@ -727,7 +878,7 @@ export function createAlprOverlay({
           size,
         );
       ctx.restore();
-      hits.push({ id: record.id, x: origin.x, y: origin.y, radius: size / 2 });
+      pushHit(record.id, origin.x, origin.y, size / 2);
     }
     markers.flush();
     // All cohort cameras zoomed out past close-in range: release lane & timers.
@@ -782,7 +933,7 @@ export function createAlprOverlay({
           nativeVisible(markers.get(record.id), true);
         if (previous.length) markers.flush();
         records = [];
-        hits = [];
+        hits.length = 0;
         lastSelectedId = state.selectedId;
         stopSampling();
         lane.setActive(false);
@@ -824,7 +975,7 @@ export function createAlprOverlay({
       }
       if (records.length === 0) {
         if (released) markers.flush();
-        hits = [];
+        hits.length = 0;
         lastSelectedId = state.selectedId;
         stopSampling();
         lane.setActive(false);
@@ -835,7 +986,7 @@ export function createAlprOverlay({
         sameRecordIds(previous, records) &&
         lastSelectedId === state.selectedId;
       lastSelectedId = state.selectedId;
-      if (!unchanged) hits = [];
+      if (!unchanged) hits.length = 0;
       retryUntil = Date.now() + 15000;
       lane.setActive(true);
       if (!unchanged) requestPaint();
@@ -858,7 +1009,7 @@ export function createAlprOverlay({
       for (const record of records) nativeVisible(markers.get(record.id), true);
       markers.flush();
       records = [];
-      hits = [];
+      hits.length = 0;
       lastSelectedId = null;
       lane?.setActive(false);
     },
@@ -869,11 +1020,12 @@ export function createAlprOverlay({
       removeMapListener = null;
       lane?.unregister();
       lane = null;
-      for (const image of images) {
+      for (const image of [...images, ...atlasImages.values()]) {
         image.onload = null;
         image.onerror = null;
       }
       images = [];
+      atlasImages.clear();
     },
   };
 }

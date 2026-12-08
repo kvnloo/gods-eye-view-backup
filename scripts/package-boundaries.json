@@ -8,6 +8,7 @@
     "modules": [
       "src/data/aircraftRecession.js",
       "src/data/analystRecordLimit.js",
+      "src/data/atlasMarkers.js",
       "src/data/contextGeometry.js",
       "src/data/detectionOcclusion.js",
       "src/data/geojsonPins.js",
@@ -3635,6 +3636,7 @@
     "modules": [
       "src/data/aircraftRecession.js",
       "src/data/analystRecordLimit.js",
+      "src/data/atlasMarkers.js",
       "src/data/bundledJson.js",
       "src/data/detectionOcclusion.js",
       "src/data/entityRecords.js",
@@ -4055,6 +4057,7 @@
     "modules": [
       "src/browserStorage.js",
       "src/data/aircraftRecession.js",
+      "src/data/atlasMarkers.js",
       "src/data/cameraFraming.js",
       "src/data/cctvCalibrationWords.js",
       "src/data/cctvCards.js",
@@ -4114,6 +4117,7 @@
       "src/i18n/shippedLocales.js",
       "src/input/dispatcher.js",
       "src/input/sensorPick.js",
+      "src/layers/cctv/atlasStyles.js",
       "src/layers/cctv/calibration.js",
       "src/layers/cctv/cards.js",
       "src/layers/cctv/catalog.js",
@@ -4355,6 +4359,7 @@
   "alpr-cameras": {
     "exports": ["./layers/alpr"],
     "modules": [
+      "src/data/atlasMarkers.js",
       "src/data/detectionCohort.js",
       "src/data/detectionOcclusion.js",
       "src/data/displayText.js",
@@ -5073,6 +5078,7 @@
       "src/data/areaGeometry.js",
       "src/data/areaResolver.js",
       "src/data/areaStore.js",
+      "src/data/atlasMarkers.js",
       "src/data/bhoteKoshiEmbeddedMedia.js",
       "src/data/bhoteKoshiEvent.js",
       "src/data/bhoteKoshiFloodPath.js",
@@ -5426,6 +5432,7 @@
       "src/layers/bikeshare/source.js",
       "src/layers/bikeshare/state.js",
       "src/layers/bikeshare/viewport.js",
+      "src/layers/cctv/atlasStyles.js",
       "src/layers/cctv/calibration.js",
       "src/layers/cctv/cards.js",
       "src/layers/cctv/catalog.js",
@@ -6656,6 +6663,7 @@
       "src/data/approxDistance.js",
       "src/data/archiveSatellites.js",
       "src/data/areaGeometry.js",
+      "src/data/atlasMarkers.js",
       "src/data/bhoteKoshiEmbeddedMedia.js",
       "src/data/bhoteKoshiEvent.js",
       "src/data/bhoteKoshiFloodPath.js",
@@ -6945,6 +6953,7 @@
       "src/layers/bikeshare/source.js",
       "src/layers/bikeshare/state.js",
       "src/layers/bikeshare/viewport.js",
+      "src/layers/cctv/atlasStyles.js",
       "src/layers/cctv/calibration.js",
       "src/layers/cctv/cards.js",
       "src/layers/cctv/catalog.js",

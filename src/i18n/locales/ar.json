@@ -1212,7 +1212,7 @@
   "Arachnids": "العنكبوتيات",
   "ARCHIVED": "مؤرشف",
   "Area {n}": "مساحة {n}",
-  "Areas": "مساحات",
+  "Areas": "المناطق",
   "Area": "مساحة",
   "Area around {place}": "المنطقة حول {place}",
   "Area around landmark": "المنطقة حول المعلم",
@@ -5482,5 +5482,6 @@
   "ΔE": "Δق",
   "ΔN": "Δش",
   "Drawn": "المرسومة",
-  "Feature {n}": "عنصر {n}"
+  "Feature {n}": "عنصر {n}",
+  "Areas · {n}": "المناطق · {n}"
 }

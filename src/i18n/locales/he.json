@@ -957,7 +957,7 @@
   "Arachnids": "עכבישנים",
   "ARCHIVED": "בארכיון",
   "Area {n}": "שטח {n}",
-  "Areas": "שטחים",
+  "Areas": "אזורים",
   "Area": "שטח",
   "Area around {place}": "האזור סביב {place}",
   "Area around landmark": "האזור סביב ציון הדרך",
@@ -5149,5 +5149,6 @@
   "ΔE": "ΔE",
   "ΔN": "ΔN",
   "Drawn": "שורטטו",
-  "Feature {n}": "פריט {n}"
+  "Feature {n}": "פריט {n}",
+  "Areas · {n}": "אזורים · {n}"
 }

@@ -8,7 +8,6 @@ import {
 import { createOpenFreeMapSource } from '../../sources/openFreeMap.js';
 import {
   mergeMilitaryFragments,
-  militaryNameInView,
   militaryOsmKey,
 } from '../../sources/militaryTileGeometry.js';
 import {

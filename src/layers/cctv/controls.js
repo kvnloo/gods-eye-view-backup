@@ -347,7 +347,6 @@ export function createControls({
             skipLabel: false,
             cardSourceId: CCTV_OVERLAY_SOURCE_ID,
             cardEntryId: '',
-            skipLabel: false,
           };
           pool[slot] = entry;
         }
@@ -372,14 +371,10 @@ export function createControls({
         // title card: a second `CAM-*` banner would cut across the video.
         entry.skipLabel =
           camera.id === activeId &&
+          layerState._projectionOverlayOwnerId != null &&
           layerState._projectionOverlayOwnerId === String(camera.id);
         entry.cardSourceId = CCTV_OVERLAY_SOURCE_ID;
         entry.cardEntryId = camera.id;
-        // The monitor plane's header already names this camera: a `CAM-*`
-        // pill under it would say the same thing twice.
-        entry.skipLabel =
-          layerState._projectionOverlayOwnerId != null &&
-          layerState._projectionOverlayOwnerId === String(camera.id);
         result.push(entry);
       };
 

@@ -539,9 +539,13 @@
       "src/workflows/place.js",
       "src/ui/imageryHost.js",
       "src/ui/views/panels/DrawnShapeControls.vue",
-      "src/ui/views/panels/DrawnObjects.vue",
-      "src/ui/drawnObjects.js",
-      "src/ui/views/panels/DrawSettings.vue"
+      "src/ui/views/panels/DrawSettings.vue",
+      "src/ui/areaList.js",
+      "src/ui/areaHighlight.js",
+      "src/ui/stores/areas.js",
+      "src/ui/views/panels/AreasPanel.vue",
+      "src/ui/views/panels/AreaPage.vue",
+      "src/annotations/drawMode.js"
     ],
     "external": ["@mapbox/vector-tile", "pbf", "pinia", "vue", "vue-i18n"]
   },
@@ -1664,6 +1668,7 @@
   "ui-shell": {
     "exports": ["./ui/shell"],
     "modules": [
+      "src/ui/stores/areas.js",
       "src/privacy/externalMedia.js",
       "src/ui/stores/runs.js",
       "src/workflows/registry.js",
@@ -4968,6 +4973,8 @@
       "./voice/actions"
     ],
     "modules": [
+      "src/ui/stores/areas.js",
+      "src/ui/areaHighlight.js",
       "src/ui/privacy/ExternalMediaNotice.vue",
       "src/privacy/externalMedia.js",
       "scripts/qa-street-level.mjs",

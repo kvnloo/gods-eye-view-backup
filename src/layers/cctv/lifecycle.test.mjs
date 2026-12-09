@@ -531,3 +531,165 @@ test('getDetectableObjects gates auto-seeded active cameras at orbital/regional 
     'a title left over from another camera hides no label',
   );
 });
+
+test('a camera whose monitor plane header is showing gets no CAM-* label of its own', () => {
+  let heightM = 3_000;
+  const viewer = {};
+  bindRenderer(viewer, { camera: { pose: () => ({ height: heightM }) } });
+  const records = ['a', 'b', 'c'].map((id, i) => ({
+    camera: { id, name: `Camera ${id}` },
+    position: { x: i, y: i, z: i },
+  }));
+  const state = {
+    _viewer: viewer,
+    _enabled: true,
+    _activeCameraId: 'b',
+    _activeCameraCardEnabled: false,
+    _showProjection: true,
+    _openingCameraProvisional: false,
+    _projectionOverlayOwnerId: null,
+    _viewRecords: records,
+  };
+  const controls = createControls({
+    state,
+    services: {
+      render: { holdContinuousRender() {}, releaseContinuousRender() {} },
+      activation: { CCTV_ACTIVATION_RESULT: {} },
+    },
+    parts: { navigation: { canStepNearby: () => false } },
+    source: {},
+    presentation: { detectMaxAltitudeM: 8_960, detectMaxCount: 8 },
+  });
+  const skipped = () =>
+    Object.fromEntries(
+      controls.methods
+        .getDetectableObjects()
+        .map((o) => [o.sourceId, o.skipLabel]),
+    );
+
+  // No header on screen: every camera keeps its label.
+  assert.deepEqual(skipped(), { a: false, b: false, c: false });
+  // The header names camera b: its own label is withdrawn, the others stay.
+  state._projectionOverlayOwnerId = 'b';
+  assert.deepEqual(skipped(), { a: false, b: true, c: false });
+  // At 22 km only the chosen camera is listed, still without a second label.
+  heightM = 22_000;
+  assert.deepEqual(skipped(), { b: true });
+  // Another camera is chosen and takes the header: the pooled entries follow.
+  heightM = 3_000;
+  state._activeCameraId = 'c';
+  state._projectionOverlayOwnerId = 'c';
+  assert.deepEqual(skipped(), { a: false, b: false, c: true });
+  state._projectionOverlayOwnerId = null;
+  assert.deepEqual(skipped(), { a: false, b: false, c: false });
+});
+
+test('auto-managed re-enable drops a retained provisional camera after manual toggle-off while preserving an explicit pick', () => {
+  const noop = () => {};
+  const record = { camera: { id: 'cam-1' }, activationDone: false };
+  const projectionCalls = [];
+  const frameCalls = [];
+  const state = {
+    _enabled: false,
+    _records: [record],
+    _recordById: new Map([['cam-1', record]]),
+    _activeCameraId: null,
+    _autoManaged: false,
+    _openingCameraProvisional: false,
+    _openingWithheld: false,
+    _autoHopSuspended: false,
+    _cameraMoving: false,
+    _calibrationMode: false,
+    _cctvOverlayHost: { setVisible: noop },
+    _viewRecords: [],
+  };
+  const lifecycle = createLifecycle({
+    state,
+    services: {
+      sprites: {},
+      activation: {},
+      picking: {
+        registerPickOwner: noop,
+        unregisterPickOwner: noop,
+        registerClickClaim: noop,
+        unregisterClickClaim: noop,
+      },
+      focus: { onFocusTargetAppear: () => noop },
+      render: { releaseContinuousRender: noop },
+    },
+    parts: {
+      navigation: { openingCameraId: () => 'cam-1' },
+      selection: {
+        countClickCard: () => null,
+        getActiveRecord: () =>
+          state._activeCameraId
+            ? state._recordById.get(state._activeCameraId) || null
+            : null,
+        deactivateActiveCamera: noop,
+      },
+      geometry: {
+        clearProbeClampOnDeactivation: noop,
+        applyFrustumGeometry: noop,
+      },
+      ground: { groundAltFor: () => 0 },
+      projection: {
+        ensureProjectionRuntime: (rec) => projectionCalls.push(rec.camera.id),
+        startProjectionLoop: noop,
+        stopProjectionLoop: noop,
+      },
+      frames: {
+        refreshProjectionImage: (rec) => frameCalls.push(rec.camera.id),
+      },
+      rendering: {
+        refreshHorizonCulling: noop,
+        refreshCoverageStyles: noop,
+        hideCctvVisuals: noop,
+      },
+      geometryQueue: {
+        startGeometryLoadQueue: noop,
+        stopGeometryLoadQueue: noop,
+      },
+      cards: {
+        refreshAmbientCards: noop,
+        teardownAmbientCards: noop,
+      },
+      presentation: { notifyListeners: noop },
+    },
+  });
+
+  // 1. Manual enable seeds the provisional opening camera.
+  lifecycle.methods.enable();
+  assert.equal(state._activeCameraId, 'cam-1');
+  assert.equal(state._openingCameraProvisional, true);
+  assert.deepEqual(projectionCalls, ['cam-1']);
+  assert.deepEqual(frameCalls, ['cam-1']);
+
+  // 2. Manual disable retains the provisional ID; Smart Layers then marks
+  // auto-managed while disabled and re-enables the layer.
+  lifecycle.methods.disable();
+  projectionCalls.length = 0;
+  frameCalls.length = 0;
+  lifecycle.setAutoManaged(true);
+  lifecycle.methods.enable();
+
+  assert.equal(state._activeCameraId, null);
+  assert.equal(state._openingCameraProvisional, false);
+  assert.equal(state._openingWithheld, true);
+  assert.equal(state._autoHopSuspended, true);
+  assert.deepEqual(projectionCalls, []);
+  assert.deepEqual(frameCalls, []);
+
+  // 3. Explicit user pick survives manual-off -> auto-managed-on.
+  state._activeCameraId = 'cam-1';
+  state._openingCameraProvisional = false;
+  state._openingWithheld = false;
+  lifecycle.methods.disable();
+  lifecycle.setAutoManaged(false);
+  lifecycle.setAutoManaged(true);
+  lifecycle.methods.enable();
+
+  assert.equal(state._activeCameraId, 'cam-1');
+  assert.equal(state._openingCameraProvisional, false);
+  assert.deepEqual(projectionCalls, ['cam-1']);
+  assert.deepEqual(frameCalls, ['cam-1']);
+});

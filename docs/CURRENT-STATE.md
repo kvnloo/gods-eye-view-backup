@@ -6,18 +6,57 @@ Which module owns each part of the UI is in [UI ownership](UI-OWNERSHIP.md).
 Smart Layers (`src/smartLayers/`, `src/ui/smartLayersPresenter.js`,
 `src/ui/views/panels/SmartLayersSwitch.vue`) adapts an allowlisted set of data
 layers across seven altitude bands (`G0` Globe >= 7,000 km down to `G6`
-District < 9 km) with ±12 % hysteresis, a 1.3 s camera settle (2.6 s long dwell
-for heavy/slow `local-firms` and `cctv`), a 1.5 s live/replay settle, pure
-viewport coverage checks (plus a one-shot `cctv.hasCamerasNear` probe), and
-measured session heap budgets (400 MB / max 10 automatic layers on desktop;
-130 MB / max 6 excluding Active Fires and Cameras on constrained devices).
+District < 9 km) with ±12 % hysteresis, a 1.3 s camera settle for every layer,
+a 1.5 s live/replay settle, pure viewport coverage checks (plus a
+`cctv.hasCamerasNear` probe), and measured session heap budgets (300 MB / max
+10 automatic layers on desktop; 130 MB / max 6 excluding Cameras and Data
+Centers on constrained devices). The fifteen automatic layers, loaded cold in
+one page load, come to 276.4 MB.
+Cameras (`cctv`) are switched on at City and District (below 39.6 km coming
+down), kept through Metro and retired at Regional, where a camera is within
+40 km of the view centre (`CCTV_PROBE_RADIUS_KM`; 50 km once they are on,
+`CCTV_KEEP_SLACK_KM`). A probe of a catalog not yet loaded that a camera move
+or a pause stops is made again at the next settled view; one that ran out its
+8 s is not made again that page load, and if the catalog loads after that with
+the camera at rest, Cameras come on without a probe. Cameras that Smart
+Layers has on open no camera of their own (`setAutoManaged` in
+`src/layers/cctv/lifecycle.js`): no monitor plane, frustum, active icon or
+header appears until the person picks a camera, and a pin gives the layer the
+opening camera a person's own toggle gets. The layer's own opening camera
+never bypasses the `CAM-*` label ceiling (`detectMaxAltitudeM`), and a camera
+whose monitor-plane header is showing gets no `CAM-*` label under it. Data Centers (`local-datacenters`) are
+switched on at Metro and City, kept at Regional and District, over land only
+(`DEFAULT_DATACENTER_LAND_EXTENTS` in `src/smartLayers/coverage.js`), and stay
+on in replay; while Smart Layers has them on they never draw their globe-dot
+tier (`setAutoManaged` in `src/data/localGeojsonCore.js`), so a fast climb
+shows no dots before they are retired. Mapped ALPR Cameras are never automatic.
+During a climb that has not settled, Street Traffic is retired on reaching
+Metro, Cameras on reaching Regional, and Transit, Rail and Data Centers on
+reaching the globe. Heights at which these layers draw come from
+`src/data/viewBands.js`: camera hover previews are in full to 45 km and gone
+by 50.4 km (`CCTV_HOVER_CARD_FADE_START_M`, `CCTV_HOVER_CARD_FADE_END_M` in
+`src/data/cctvCards.js`), and Street Traffic draws up to 8.96 km
+(`ACTIVATION_ALTITUDE` in `src/layers/traffic/policy.js`), the heights a
+climbing view leaves City and District.
+Rain radar and Lightning density fade with camera height only where Smart
+Layers merely keeps them (`radarAltitudeOpacityFactor`,
+`lightningAltitudeOpacityFactor` in `src/layers/weather/index.js`, set from
+`src/data/viewBands.js`): radar is drawn in full across Country and Regional
+(2,400 km down to 120 km) and fades across Metro to nothing at 39.6 km, where
+it is retired, and above Country to nothing at 2,688 km; a layer the person
+switched on keeps 55 % outside that window. A layer whose enable or first
+fetch failed is retired in silence and tried again after 15 s, then 60 s
+(both by themselves, the camera at rest), then after 5 min on the next
+settled view (`retryCooldownMs` in `src/smartLayers/policy.js`); data
+arriving, or Smart Layers switched on again, starts the count over.
 Automatic layer changes use the non-explicit origin `'smart'`
 (`SMART_LAYER_ORIGIN`), never write `gev:layer-state:v2`, never appear in share
 links, never touch layers explicitly chosen by the user, and suppress failure /
 block toasts in `contextLayerChanges.js`. Owned layers display a clickable
 `AUTO` chip in the Data Layers row that pins them via origin `'user'`, and each
-settled transition announces a 7 s action toast with `Undo` (paused on hover or
-focus, suppressed during pauses, clean view, recording, start and resume). The
+settled transition announces a 4 s action toast with `Undo` (paused on hover or
+focus, hidden as soon as the camera moves, suppressed during pauses, clean
+view, recording, start and resume). The
 master switch lives at the top of Data Layers and persists in
 `gev:smart-layers:v1`. Panel edge-scroll (`src/ui/railEdgeScroll.js`) bounds
 its edge strip vertically to the rail box and ignores the margin when no panel

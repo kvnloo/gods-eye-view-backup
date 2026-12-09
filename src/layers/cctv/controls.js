@@ -305,8 +305,11 @@ export function createControls({
           : total,
       );
       const activeId = layerState._activeCameraId || null;
+      // The layer's own opening camera is nobody's choice, whatever the
+      // projection setting (on by default) says.
       const userOpenedActive =
         Boolean(activeId) &&
+        layerState._openingCameraProvisional !== true &&
         (layerState._activeCameraCardEnabled === true ||
           layerState._showProjection === true);
       const cameraHeightM = findCamera(layerState._viewer)?.pose()?.height;
@@ -344,6 +347,7 @@ export function createControls({
             skipLabel: false,
             cardSourceId: CCTV_OVERLAY_SOURCE_ID,
             cardEntryId: '',
+            skipLabel: false,
           };
           pool[slot] = entry;
         }
@@ -371,6 +375,11 @@ export function createControls({
           layerState._projectionOverlayOwnerId === String(camera.id);
         entry.cardSourceId = CCTV_OVERLAY_SOURCE_ID;
         entry.cardEntryId = camera.id;
+        // The monitor plane's header already names this camera: a `CAM-*`
+        // pill under it would say the same thing twice.
+        entry.skipLabel =
+          layerState._projectionOverlayOwnerId != null &&
+          layerState._projectionOverlayOwnerId === String(camera.id);
         result.push(entry);
       };
 

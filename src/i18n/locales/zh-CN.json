@@ -225,6 +225,7 @@
   "{distance} from {location}": "距 {location} {distance}",
   "{division}, {country}": "{country} {division}",
   "{domain} · {age}": "{domain} · {age}",
+  "{done} The rest did not finish: {error}": "{done} 其余部分未完成：{error}",
   "{drawn} of {total} parts drawn": {
     "other": "已绘制 {drawn}/{total} 个部分"
   },

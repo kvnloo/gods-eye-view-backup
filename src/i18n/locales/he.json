@@ -335,6 +335,7 @@
   "{distance} from {location}": "{distance} מ-{location}",
   "{division}, {country}": "{division}, {country}",
   "{domain} · {age}": "{domain} · {age}",
+  "{done} The rest did not finish: {error}": "{done} השאר לא הסתיים: {error}",
   "{drawn} of {total} parts drawn": {
     "one": "שורטט {drawn} מתוך {total} חלק",
     "two": "חלקים ששורטטו: {drawn} מתוך {total}",

@@ -280,6 +280,7 @@
   "{distance} from {location}": "{distance} från {location}",
   "{division}, {country}": "{division}, {country}",
   "{domain} · {age}": "{domain} · {age}",
+  "{done} The rest did not finish: {error}": "{done} Resten slutfördes inte: {error}",
   "{drawn} of {total} parts drawn": {
     "one": "{drawn} av {total} del ritad",
     "other": "{drawn} av {total} delar ritade"
